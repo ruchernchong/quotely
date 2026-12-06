@@ -22,6 +22,7 @@ describe("quote-client", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
     fetchMock.mockReset();
   });
 
@@ -82,6 +83,31 @@ describe("quote-client", () => {
     await expect(fetchQuote(ENDPOINT, 0)).rejects.toThrow(
       "Quote workflow run wrun_1 failed",
     );
+  });
+
+  it("should throw when the status request fails", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ value: "github-oidc-jwt" }))
+      .mockResolvedValueOnce(jsonResponse({ runId: "wrun_1" }))
+      .mockResolvedValueOnce(jsonResponse({}, 500));
+
+    await expect(fetchQuote(ENDPOINT, 0)).rejects.toThrow(
+      "Quote status returned 500",
+    );
+  });
+
+  it("should throw when the run does not finish before the timeout", async () => {
+    vi.spyOn(Date, "now")
+      .mockReturnValueOnce(0)
+      .mockReturnValue(10 * 60_000);
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ value: "github-oidc-jwt" }))
+      .mockResolvedValueOnce(jsonResponse({ runId: "wrun_1" }));
+
+    await expect(fetchQuote(ENDPOINT, 0)).rejects.toThrow(
+      "Quote workflow run wrun_1 timed out",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it("should throw when the OIDC token request fails", async () => {

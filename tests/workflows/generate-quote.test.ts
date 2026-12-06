@@ -2,7 +2,10 @@ import { APICallError } from "ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FatalError } from "workflow";
 import { generateQuote } from "@/services/generator";
-import { generateQuoteStep } from "@/workflows/generate-quote";
+import {
+  generateQuoteStep,
+  generateQuoteWorkflow,
+} from "@/workflows/generate-quote";
 
 vi.mock("@/services/generator", () => ({ generateQuote: vi.fn() }));
 
@@ -26,6 +29,15 @@ describe("generateQuoteStep", () => {
     generateQuoteMock.mockResolvedValue({ title: "T", text: "Q" });
 
     await expect(generateQuoteStep()).resolves.toEqual({
+      title: "T",
+      text: "Q",
+    });
+  });
+
+  it("should return the step's quote from the workflow", async () => {
+    generateQuoteMock.mockResolvedValue({ title: "T", text: "Q" });
+
+    await expect(generateQuoteWorkflow()).resolves.toEqual({
       title: "T",
       text: "Q",
     });
