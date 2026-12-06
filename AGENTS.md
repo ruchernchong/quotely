@@ -67,12 +67,19 @@ src/
 ├── services/
 │   ├── generator.ts           # AI quote generation with variety system (Claude Haiku 5.5 via AI Gateway)
 │   ├── json-storage.ts        # JSON read/write/replace operations
-│   └── markdown-storage.ts    # Markdown file creation/deletion (supports optional baseDir override)
+│   ├── markdown-storage.ts    # Markdown file creation/deletion (supports optional baseDir override)
+│   └── quote-client.ts        # fetchQuote: GitHub OIDC token → protected Vercel Function (CI only)
 └── generate-quote.ts      # Main script: fetch quote from QUOTE_ENDPOINT (CI) or generate locally, then store
 tests/
-└── services/              # Service-layer tests
-    ├── json-storage.test.ts   # JSON storage tests (14 test cases)
-    └── markdown-storage.test.ts # Markdown storage tests (Vitest test framework)
+├── config/
+│   └── quote-variety.test.ts  # Variety lists, 7,200 combinations, random picks
+├── services/              # Service-layer tests
+│   ├── generator.test.ts      # Prompt filling + Gateway model string (generateObject mocked)
+│   ├── json-storage.test.ts   # JSON storage tests
+│   ├── markdown-storage.test.ts # Markdown storage tests
+│   └── quote-client.test.ts   # fetchQuote OIDC + endpoint flow (fetch and env stubbed)
+└── utils/
+    └── read-markdown.test.ts  # Template file loading
 .github/workflows/
 ├── ci.yml                 # Tests with coverage + Codecov upload on PRs and pushes to main
 ├── generate-quote.yml     # Daily quote generation workflow (calls the Vercel Function, then commits)
