@@ -64,7 +64,7 @@ src/
 │   └── quote-variety.ts       # Quote variety configuration (themes, tones, styles, lengths)
 ├── types/quote.ts         # TypeScript interfaces
 ├── services/
-│   ├── generator.ts           # AI quote generation with variety system (Claude Haiku 5.5 via AI Gateway)
+│   ├── generator.ts           # AI quote generation with variety system (Claude Haiku 5.5 via AI Gateway, Nemotron fallback)
 │   ├── json-storage.ts        # JSON read/write/replace operations
 │   ├── markdown-storage.ts    # Markdown file creation/deletion (supports optional baseDir override)
 │   └── quote-client.ts        # fetchQuote: GitHub OIDC token → protected Vercel Function (CI only)
@@ -73,7 +73,7 @@ tests/
 ├── config/
 │   └── quote-variety.test.ts  # Variety lists, 7,200 combinations, random picks
 ├── services/              # Service-layer tests
-│   ├── generator.test.ts      # Prompt filling + Gateway model string (generateObject mocked)
+│   ├── generator.test.ts      # Prompt filling, gateway() model + fallback (generateObject mocked)
 │   ├── json-storage.test.ts   # JSON storage tests
 │   ├── markdown-storage.test.ts # Markdown storage tests
 │   └── quote-client.test.ts   # fetchQuote OIDC + endpoint flow (fetch and env stubbed)
@@ -91,7 +91,7 @@ tests/
 ### Data Flow
 
 1. **Generate**: `services/generator.ts` uses Vercel AI SDK with `generateObject()` to create structured quotes (title +
-   text) via Claude Haiku 5.5 (Vercel AI Gateway) with dynamic variety system
+   text) via Claude Haiku 5.5 (Vercel AI Gateway, falling back to free-tier Nemotron) with dynamic variety system
     - Randomly selects from 20 themes (career, creativity, courage, purpose, etc.)
     - Randomly selects from 12 tones (poetic, raw, humorous, philosophical, etc.)
     - Randomly selects from 10 styles (metaphorical, question-based, paradoxical, etc.)
@@ -112,9 +112,10 @@ the existing quote rather than skip or append.
 
 ### AI Integration
 
-- Uses Vercel AI SDK (`ai` package) routed through Vercel AI Gateway (plain `provider/model` string, no provider package)
+- Uses Vercel AI SDK (`ai` package) routed through Vercel AI Gateway (`gateway("provider/model")` from `ai`, no provider package)
 - Model: `anthropic/claude-haiku-5.5` for creative quote generation (any ID from https://ai-gateway.vercel.sh/v1/models works).
-  It is not on the AI Gateway free tier, so the team needs AI Gateway credits
+  It is not on the AI Gateway free tier, so it needs AI Gateway credits. `providerOptions.gateway.models` falls back to
+  the free-tier `nvidia/nemotron-3.5-lightning-free` when Haiku fails
 - Schema validation with Zod ensures quotes have both `title` and `text`
 - Auth: on Vercel the AI SDK uses the deployment's Vercel OIDC token automatically (no key). Locally, set
   `AI_GATEWAY_API_KEY` or run `vercel env pull .env` for a 12-hour `VERCEL_OIDC_TOKEN`
