@@ -256,7 +256,8 @@ This project uses **semantic-release** to automate versioning and releases based
     - `feat:` commits → minor version (e.g., 1.0.0 → 1.1.0)
     - `fix:` commits → patch version (e.g., 1.0.0 → 1.0.1)
     - `BREAKING CHANGE:` in commit body → major version (e.g., 1.0.0 → 2.0.0)
-- Automatically generates `CHANGELOG.md` from commit messages
+- Automatically generates `CHANGELOG.md` from commit messages (`chore` commits, including the daily quote commits, are
+  hidden from the changelog and release notes)
 - Creates Git tags (e.g., `v1.2.0`)
 - Creates GitHub releases with release notes
 - Updates `package.json` version
