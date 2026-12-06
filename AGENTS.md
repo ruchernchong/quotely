@@ -64,7 +64,7 @@ src/
 │   └── quote-variety.ts       # Quote variety configuration (themes, tones, styles, lengths)
 ├── types/quote.ts         # TypeScript interfaces
 ├── services/
-│   ├── generator.ts           # AI quote generation with variety system (free-tier models with fallbacks via AI Gateway)
+│   ├── generator.ts           # AI quote generation with variety system (free-tier Nemotron via AI Gateway)
 │   ├── json-storage.ts        # JSON read/write/replace operations
 │   ├── markdown-storage.ts    # Markdown file creation/deletion (supports optional baseDir override)
 │   └── quote-client.ts        # fetchQuote: GitHub OIDC token → protected Vercel Function (CI only)
@@ -91,7 +91,7 @@ tests/
 ### Data Flow
 
 1. **Generate**: `services/generator.ts` uses Vercel AI SDK with `generateObject()` to create structured quotes (title +
-   text) via free-tier models on Vercel AI Gateway, with fallbacks, with dynamic variety system
+   text) via a free-tier model on Vercel AI Gateway with dynamic variety system
     - Randomly selects from 20 themes (career, creativity, courage, purpose, etc.)
     - Randomly selects from 12 tones (poetic, raw, humorous, philosophical, etc.)
     - Randomly selects from 10 styles (metaphorical, question-based, paradoxical, etc.)
@@ -113,8 +113,7 @@ the existing quote rather than skip or append.
 ### AI Integration
 
 - Uses Vercel AI SDK (`ai` package) routed through Vercel AI Gateway (plain `provider/model` string, no provider package)
-- Model: `nvidia/nemotron-3.5-lightning-free`, with Gateway fallbacks (`providerOptions.gateway.models`) to
-  `recursive/flint-v1.1` then `alibaba/qwen4-35b-a3b`. All are on the AI Gateway free tier (Claude models are not); any
+- Model: `nvidia/nemotron-3.5-lightning-free`, on the AI Gateway free tier (Claude models are not); any
   ID from https://ai-gateway.vercel.sh/v1/models works
 - Schema validation with Zod ensures quotes have both `title` and `text`
 - Auth: on Vercel the AI SDK uses the deployment's Vercel OIDC token automatically (no key). Locally, set

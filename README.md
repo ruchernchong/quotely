@@ -16,7 +16,7 @@ inspirational quotes with AI-generated titles.
 
 ## ✨ Features
 
-- 🤖 AI-powered quote generation using free-tier models on Vercel AI Gateway, with automatic fallbacks
+- 🤖 AI-powered quote generation using a free-tier model on Vercel AI Gateway
 - 🎨 **Advanced variety system** - 7,200 unique combinations (20 themes × 12 tones × 10 styles × 3 lengths)
 - 📝 Generates both quote text and creative titles
 - 💾 Dual storage: JSON + organized Markdown files
@@ -73,7 +73,7 @@ pnpm exec tsx src/generate-quote.ts
 
 ## 📁 How It Works
 
-1. **Generate**: Uses Vercel AI SDK with free-tier models (via Vercel AI Gateway, with fallbacks) to create structured quotes (title + text)
+1. **Generate**: Uses Vercel AI SDK with a free-tier model (via Vercel AI Gateway) to create structured quotes (title + text)
     - Randomly selects theme, tone, style, and length from variety system
     - Creates unique, context-rich prompts for maximum creativity
     - Prevents repetitive or generic quotes
@@ -100,7 +100,7 @@ flowchart LR
     FN["h3 app<br/>GET /api/quote"]
     GW["AI Gateway<br/>auth: Vercel OIDC"]
   end
-  WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Nemotron 3.5 Lightning<br/>fallbacks: Flint, Qwen"]
+  WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Nemotron 3.5 Lightning"]
   WF -- "commit via GITHUB_TOKEN" --> REPO
 ```
 
@@ -230,7 +230,7 @@ Semantic-release keeps project versions, changelog entries, and GitHub releases 
 **AI & Data:**
 
 - [Vercel AI SDK](https://ai-sdk.dev) - AI integration framework
-- [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) - Unified model access (free-tier Nemotron with fallbacks by default)
+- [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) - Unified model access (free-tier Nemotron by default)
 - [Zod](https://zod.dev) - Schema validation
 
 
