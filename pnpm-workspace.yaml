@@ -4,4 +4,8 @@ packages:
 allowBuilds:
   esbuild: false
 
+permissions:
+  dotenv:
+    skills: false
+
 savePrefix: ""
