@@ -68,12 +68,12 @@ pnpm lint
 
 ```
 vercel.ts                  # Vercel project config (@vercel/config): nitro framework, `pnpm build`, ignoreCommand
-nitro.config.ts            # Nitro build: routes everything to src/server.ts, workflow/nitro module scanning src/workflows
+nitro.config.ts            # Nitro build: routes everything to src/server.ts, workflow/nitro module (default options)
 src/
 ├── server.ts              # h3 app on Vercel: GET / service info, POST /api/quote starts the workflow (returns runId),
 │                          #   GET /api/quote/:runId returns the run status and, once completed, the quote
 ├── workflows/
-│   └── generate-quote.ts      # generateQuoteWorkflow ("use workflow") → generateQuoteStep ("use step", maxRetries 2) → generateQuote
+│   └── generate-quote.ts      # generateQuoteWorkflow ("use workflow") → generateQuoteStep ("use step") → generateQuote
 ├── prompts/
 │   └── generate-quote.ts      # GENERATE_QUOTE_PROMPT template string ({{theme}}, {{tone}}, {{style}}, {{length}})
 ├── config.ts              # Constants (file paths)
@@ -95,7 +95,7 @@ tests/
 │   ├── markdown-storage.test.ts # Markdown storage tests
 │   └── quote-client.test.ts   # fetchQuote OIDC, start and poll flow (fetch and env stubbed)
 ├── workflows/
-│   └── generate-quote.test.ts # generateQuoteStep as a plain function: FatalError mapping, retry cap
+│   └── generate-quote.test.ts # generateQuoteStep as a plain function: FatalError mapping
 └── utils/
     └── read-markdown.test.ts  # Template file loading
 .github/workflows/
@@ -143,7 +143,7 @@ the existing quote rather than skip or append.
 - `generator.ts` uses relative imports for runtime values because Nitro and the workflow step bundle build it, and imports
   the prompt from `src/prompts/generate-quote.ts` (a string, not a `.md` read from disk) so every bundle ships it
 - **Vercel Workflows** (`workflow` package, `workflow/nitro` module): `src/workflows/generate-quote.ts` wraps the AI call in
-  a `"use step"` function; the `"use workflow"` function only orchestrates. The step owns retries (`maxRetries = 2`,
+  a `"use step"` function; the `"use workflow"` function only orchestrates. The step owns retries (Workflow default of 3,
   re-queued so nothing waits in a function), so `generateObject` uses `maxRetries: 0` and a 120s `abortSignal` timeout
   (the step's function has `maxDuration: "max"`). Non-retryable `APICallError`s (auth, bad request) become `FatalError`.
   `zod` must stay on the version `@workflow/world-vercel` needs (it bundles into the step code and calls `z.compile`). Local runs with

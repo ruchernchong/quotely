@@ -17,7 +17,6 @@ export async function generateQuoteStep(): Promise<GeneratedQuote> {
     throw error;
   }
 }
-generateQuoteStep.maxRetries = 2;
 
 export async function generateQuoteWorkflow(): Promise<GeneratedQuote> {
   "use workflow";

@@ -43,8 +43,4 @@ describe("generateQuoteStep", () => {
 
     await expect(generateQuoteStep()).rejects.toBe(error);
   });
-
-  it("should cap step retries", () => {
-    expect(generateQuoteStep.maxRetries).toBe(2);
-  });
 });
