@@ -1,3 +1,28 @@
+## [2.1.0](https://github.com/ruchernchong/quotely/compare/v2.0.0...v2.1.0) (2026-12-06)
+
+### Features
+
+* generate quotes with vercel workflows ([676f69f](https://github.com/ruchernchong/quotely/commit/676f69fc1cf3e9da370d1f881b3be132933cf183))
+* pin workflow runs to sin1 ([fca9de1](https://github.com/ruchernchong/quotely/commit/fca9de132ba68e77d971daacebd827d4995b9aa7))
+
+### Documentation
+
+* drop quote commits from the changelog ([5b2fe02](https://github.com/ruchernchong/quotely/commit/5b2fe021160e771fab8eb2b52b412ce39c9fb3eb))
+
+### Code Refactoring
+
+* use default workflow options ([4b161bf](https://github.com/ruchernchong/quotely/commit/4b161bf0f0ff5a2dfed85b41ca7ad4b93e217734))
+
+### Tests
+
+* add workflow integration tests ([e61b58e](https://github.com/ruchernchong/quotely/commit/e61b58e72d0f0f51a5212357f1d75d12915ab4bc))
+* cover polling errors and the workflow body ([aac46ef](https://github.com/ruchernchong/quotely/commit/aac46efcbe678df90e52bacb4e4ecbee6f3d575d))
+
+### Continuous Integrations
+
+* hide chores from release notes ([ecd13d4](https://github.com/ruchernchong/quotely/commit/ecd13d418945936e8969b0a3f178a37935ba1126))
+* skip Vercel deployments for release commits ([39d5e31](https://github.com/ruchernchong/quotely/commit/39d5e312c956f0d4058cf23d9f014dca131e03e3))
+
 ## [2.0.0](https://github.com/ruchernchong/quotely/compare/v1.1.4...v2.0.0) (2026-12-06)
 
 ### ⚠ BREAKING CHANGES
