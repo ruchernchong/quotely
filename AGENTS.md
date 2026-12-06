@@ -291,7 +291,8 @@ This project uses **semantic-release** to automate versioning and releases based
     - `feat:` commits → minor version (e.g., 1.0.0 → 1.1.0)
     - `fix:` commits → patch version (e.g., 1.0.0 → 1.0.1)
     - `BREAKING CHANGE:` in commit body → major version (e.g., 1.0.0 → 2.0.0)
-- Automatically generates `CHANGELOG.md` from commit messages
+- Automatically generates `CHANGELOG.md` from commit messages (`chore` commits, including the daily quote commits, are
+  hidden from the changelog and release notes)
 - Creates Git tags (e.g., `v1.2.0`)
 - Creates GitHub releases with release notes
 - Updates `package.json` version
@@ -312,7 +313,9 @@ pnpm release
 **Configuration:**
 
 - `.releaserc.json` - Semantic release configuration
-- Plugins: commit-analyzer, release-notes-generator, changelog, npm (no publish), github, git
+- Plugins: commit-analyzer, release-notes-generator, changelog, exec, github, git. `@semantic-release/exec` bumps
+  `package.json` with `pnpm version`; `@semantic-release/npm` is not used because it shells out to `npm`, which fails the
+  `devEngines` pnpm check
 - Package is marked as `private` to prevent npm publishing
 
 **Note**: The workflow includes `[skip ci]` in release commits to prevent infinite loops.

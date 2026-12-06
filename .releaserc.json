@@ -37,7 +37,7 @@
             { "type": "test", "section": "Tests" },
             { "type": "build", "section": "Builds" },
             { "type": "ci", "section": "Continuous Integrations" },
-            { "type": "chore", "section": "Chores" },
+            { "type": "chore", "section": "Chores", "hidden": true },
             { "type": "revert", "section": "Reverts" }
           ]
         }
@@ -50,9 +50,9 @@
       }
     ],
     [
-      "@semantic-release/npm",
+      "@semantic-release/exec",
       {
-        "npmPublish": false
+        "prepareCmd": "pnpm version ${nextRelease.version} --no-git-tag-version --no-git-checks"
       }
     ],
     "@semantic-release/github",
