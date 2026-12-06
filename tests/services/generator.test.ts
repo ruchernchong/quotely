@@ -21,7 +21,11 @@ describe("generator", () => {
     if (!args) {
       throw new Error("generateObject was not called");
     }
-    return args as { model: unknown; prompt: string };
+    return args as {
+      model: unknown;
+      prompt: string;
+      providerOptions?: { gateway?: { models?: unknown } };
+    };
   };
 
   it("should return the generated title and text", async () => {
@@ -36,6 +40,15 @@ describe("generator", () => {
 
     expect(typeof model).toBe("string");
     expect(model).toMatch(/^[a-z0-9-]+\/[a-z0-9.-]+$/);
+  });
+
+  it("should pass one provider/model fallback to AI Gateway", async () => {
+    const { model, providerOptions } = await callArgs();
+    const fallbacks = providerOptions?.gateway?.models;
+
+    expect(fallbacks).toHaveLength(1);
+    expect((fallbacks as unknown[])[0]).toMatch(/^[a-z0-9-]+\/[a-z0-9.-]+$/);
+    expect((fallbacks as unknown[])[0]).not.toBe(model);
   });
 
   it("should fill every placeholder in the prompt", async () => {
