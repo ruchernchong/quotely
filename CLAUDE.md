@@ -314,8 +314,9 @@ This project uses **semantic-release** to automate versioning and releases based
 
 **Automation:**
 
-- Releases are triggered automatically on push to `main` branch via GitHub Actions (`.github/workflows/release.yml`)
-- Tests run separately in `.github/workflows/ci.yml` (pull requests and pushes to `main`); the release workflow does not wait for them
+- Releases are triggered automatically via GitHub Actions (`.github/workflows/release.yml`) once the CI workflow
+  (`.github/workflows/ci.yml`) succeeds for a push to `main` (`workflow_run` trigger)
+- Tests must pass before the release workflow runs; failed or cancelled CI runs skip the release
 - Workflow runs `pnpm exec semantic-release` with `GITHUB_TOKEN` authentication
 
 **Manual release:**
