@@ -1,7 +1,7 @@
 # Quotely
 
 [![GitHub release](https://img.shields.io/github/v/release/ruchernchong/quotely)](https://github.com/ruchernchong/quotely/releases)
-[![CI](https://github.com/ruchernchong/quotely/actions/workflows/release.yml/badge.svg)](https://github.com/ruchernchong/quotely/actions/workflows/release.yml)
+[![CI](https://github.com/ruchernchong/quotely/actions/workflows/ci.yml/badge.svg)](https://github.com/ruchernchong/quotely/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/ruchernchong/quotely)](LICENSE)
 [![pnpm](https://img.shields.io/badge/pnpm-000?logo=pnpm&logoColor=fff)](https://pnpm.io)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org/)
@@ -258,13 +258,14 @@ jobs:
 
 **Additional workflows:**
 
-A separate workflow (`.github/workflows/release.yml`) runs on pushes to `main`, executing tests and `semantic-release` before creating releases.
+`.github/workflows/ci.yml` runs tests with coverage on pull requests and pushes to `main`, uploading results to Codecov. `.github/workflows/release.yml` runs `semantic-release` on pushes to `main`.
 
 ## 📦 Releases
 
 Semantic-release keeps project versions, changelog entries, and GitHub releases in sync with Conventional Commits.
 
-- `.github/workflows/release.yml` runs on pushes to `main` after tests succeed and executes `pnpm exec semantic-release`
+- `.github/workflows/ci.yml` runs `pnpm test:coverage` on pull requests and pushes to `main`
+- `.github/workflows/release.yml` runs on pushes to `main` and executes `pnpm exec semantic-release`
 - Releases update `CHANGELOG.md`, tag the commit, and publish GitHub releases without publishing to npm
 - Run `pnpm release` locally to trigger the same flow (requires `GITHUB_TOKEN` with repo scope when run outside CI)
 

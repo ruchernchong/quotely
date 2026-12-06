@@ -74,6 +74,7 @@ tests/
     ├── json-storage.test.ts   # JSON storage tests (14 test cases)
     └── markdown-storage.test.ts # Markdown storage tests (Vitest test framework)
 .github/workflows/
+├── ci.yml                 # Tests with coverage + Codecov upload on PRs and pushes to main
 ├── generate-quote.yml     # Daily quote generation workflow (uses composite action)
 └── release.yml           # Semantic release workflow
 ```
@@ -314,7 +315,7 @@ This project uses **semantic-release** to automate versioning and releases based
 **Automation:**
 
 - Releases are triggered automatically on push to `main` branch via GitHub Actions (`.github/workflows/release.yml`)
-- Tests must pass before release workflow runs
+- Tests run separately in `.github/workflows/ci.yml` (pull requests and pushes to `main`); the release workflow does not wait for them
 - Workflow runs `pnpm exec semantic-release` with `GITHUB_TOKEN` authentication
 
 **Manual release:**
