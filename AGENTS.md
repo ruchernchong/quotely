@@ -230,7 +230,7 @@ The `action.yml` composite action accepts the following inputs:
 **Runtime:**
 - Uses pnpm with Node.js 26
 - Set up via `pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0`, which reads pnpm and Node.js versions from
-  `devEngines` in `package.json` and runs `pnpm install --frozen-lockfile`
+  `devEngines` in `package.json` and runs `pnpm install`
 
 **Usage in workflows:**
 
