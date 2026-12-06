@@ -30,12 +30,12 @@ inspirational quotes with AI-generated titles.
 
 ### Daily automation (keyless)
 
-The daily workflow runs in GitHub Actions and commits the quote. The AI call runs in a Vercel
-Function (`api/quote.ts`), which reaches AI Gateway with its own Vercel OIDC token. No API keys are stored anywhere.
+The daily workflow runs in GitHub Actions and commits the quote. The AI call runs in an h3
+app on Vercel (`src/server.ts`), which reaches AI Gateway with its own Vercel OIDC token. No API keys are stored anywhere.
 
 One-time setup:
 
-1. **Import this repo into Vercel** as a project. `vercel.ts` configures the function and skips deployments for the
+1. **Import this repo into Vercel** as a project. `vercel.ts` builds the h3 app with `VERCEL_EXPERIMENTAL_BACKENDS` and skips deployments for the
    daily quote commits.
 2. **Settings → Deployment Protection**: set **All Deployments** (Standard Protection leaves the production domain
    public, so anyone could spend your AI Gateway credits).
@@ -97,7 +97,7 @@ flowchart LR
   end
   subgraph Vercel
     TS["Deployment Protection<br/>Trusted Sources: this repo only"]
-    FN["api/quote function"]
+    FN["h3 app<br/>GET /api/quote"]
     GW["AI Gateway<br/>auth: Vercel OIDC"]
   end
   WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Claude Haiku 5.5"]
@@ -108,7 +108,7 @@ flowchart LR
 sequenceDiagram
   participant W as Workflow
   participant G as GitHub OIDC
-  participant F as api/quote (Vercel)
+  participant F as h3 app (Vercel)
   participant A as AI Gateway
   participant R as Repo
   W->>G: Request ID token
@@ -125,10 +125,9 @@ sequenceDiagram
 ## 🏗️ Project Structure
 
 ```
-api/
-└── quote.ts               # Vercel Function: generates a quote via AI Gateway (OIDC)
 vercel.ts                  # Vercel project configuration (@vercel/config)
 src/
+├── server.ts              # h3 app on Vercel: GET / service info, GET /api/quote via AI Gateway (OIDC)
 ├── config.ts              # Constants
 ├── config/
 │   └── quote-variety.ts       # Variety system (themes, tones, styles, lengths)

@@ -1,13 +1,14 @@
+import { readFileSync } from "node:fs";
 import { generateObject } from "ai";
 import { z } from "zod";
 import type { GeneratedQuote } from "@/types/quote";
 import { generateVariety } from "../config/quote-variety";
-import { readMarkdown } from "../utils/read-markdown";
 
-const promptTemplate = readMarkdown({
-  filename: "generate-quote.md",
-  importMetaUrl: import.meta.url,
-});
+// A static path, so Vercel's file tracing ships the prompt with the function.
+const promptTemplate = readFileSync(
+  new URL("../prompts/generate-quote.md", import.meta.url),
+  "utf-8",
+);
 
 export const generateQuote = async (): Promise<GeneratedQuote> => {
   const variety = generateVariety();

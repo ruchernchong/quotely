@@ -16,3 +16,4 @@ Generate a unique and memorable motivational quote with a title.
 - Do NOT use quotation marks in the quote text
 - Avoid clichés and generic motivational phrases
 - Be specific and memorable
+- Return the title in the `title` field and the quote in the `text` field
