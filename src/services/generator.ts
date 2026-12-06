@@ -1,8 +1,8 @@
 import { generateObject } from "ai";
 import { z } from "zod";
 import type { GeneratedQuote } from "@/types/quote";
-import { generateVariety } from "../config/quote-variety";
-import { readMarkdown } from "../utils/read-markdown";
+import { generateVariety } from "../config/quote-variety.js";
+import { readMarkdown } from "../utils/read-markdown.js";
 
 const promptTemplate = readMarkdown({
   filename: "generate-quote.md",
