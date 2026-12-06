@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { generateObject } from "ai";
+import { gateway, generateObject } from "ai";
 import { z } from "zod";
 import type { GeneratedQuote } from "@/types/quote";
 import { generateVariety } from "../config/quote-variety";
@@ -20,7 +20,7 @@ export const generateQuote = async (): Promise<GeneratedQuote> => {
     .replace("{{length}}", variety.length.range);
 
   const { object } = await generateObject({
-    model: "anthropic/claude-haiku-5.5",
+    model: gateway("anthropic/claude-haiku-5.5"),
     // AI Gateway falls back to this free-tier model if Haiku fails.
     providerOptions: {
       gateway: { models: ["nvidia/nemotron-3.5-lightning-free"] },

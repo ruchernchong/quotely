@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { LENGTHS, STYLES, THEMES, TONES } from "@/config/quote-variety";
 import { generateQuote } from "@/services/generator";
 
-vi.mock("ai", () => ({ generateObject: vi.fn() }));
+vi.mock("ai", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("ai")>()),
+  generateObject: vi.fn(),
+}));
 
 const generateObjectMock = vi.mocked(generateObject);
 
@@ -35,11 +38,13 @@ describe("generator", () => {
     });
   });
 
-  it("should route through AI Gateway with a provider/model string", async () => {
+  it("should route through the AI Gateway provider", async () => {
     const { model } = await callArgs();
 
-    expect(typeof model).toBe("string");
-    expect(model).toMatch(/^[a-z0-9-]+\/[a-z0-9.-]+$/);
+    expect(model).toMatchObject({
+      provider: "gateway",
+      modelId: expect.stringMatching(/^[a-z0-9-]+\/[a-z0-9.-]+$/),
+    });
   });
 
   it("should pass one provider/model fallback to AI Gateway", async () => {
@@ -48,7 +53,9 @@ describe("generator", () => {
 
     expect(fallbacks).toHaveLength(1);
     expect((fallbacks as unknown[])[0]).toMatch(/^[a-z0-9-]+\/[a-z0-9.-]+$/);
-    expect((fallbacks as unknown[])[0]).not.toBe(model);
+    expect((fallbacks as unknown[])[0]).not.toBe(
+      (model as { modelId: string }).modelId,
+    );
   });
 
   it("should fill every placeholder in the prompt", async () => {

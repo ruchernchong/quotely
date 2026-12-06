@@ -73,7 +73,7 @@ tests/
 ├── config/
 │   └── quote-variety.test.ts  # Variety lists, 7,200 combinations, random picks
 ├── services/              # Service-layer tests
-│   ├── generator.test.ts      # Prompt filling + Gateway model string (generateObject mocked)
+│   ├── generator.test.ts      # Prompt filling, gateway() model + fallback (generateObject mocked)
 │   ├── json-storage.test.ts   # JSON storage tests
 │   ├── markdown-storage.test.ts # Markdown storage tests
 │   └── quote-client.test.ts   # fetchQuote OIDC + endpoint flow (fetch and env stubbed)
@@ -112,7 +112,7 @@ the existing quote rather than skip or append.
 
 ### AI Integration
 
-- Uses Vercel AI SDK (`ai` package) routed through Vercel AI Gateway (plain `provider/model` string, no provider package)
+- Uses Vercel AI SDK (`ai` package) routed through Vercel AI Gateway (`gateway("provider/model")` from `ai`, no provider package)
 - Model: `anthropic/claude-haiku-5.5` for creative quote generation (any ID from https://ai-gateway.vercel.sh/v1/models works).
   It is not on the AI Gateway free tier, so it needs AI Gateway credits. `providerOptions.gateway.models` falls back to
   the free-tier `nvidia/nemotron-3.5-lightning-free` when Haiku fails
