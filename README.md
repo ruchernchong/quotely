@@ -8,45 +8,47 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io)
 [![Vercel AI SDK](https://img.shields.io/badge/Vercel_AI_SDK-000000?style=flat-square&logo=vercel&logoColor=white)](https://ai-sdk.dev/)
-[![Gemini](https://img.shields.io/badge/Gemini_2.5_Flash-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
+[![Vercel AI Gateway](https://img.shields.io/badge/Vercel_AI_Gateway-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/docs/ai-gateway)
+[![Claude Haiku 5.5](https://img.shields.io/badge/Claude_Haiku_5.5-D97757?style=flat-square&logo=anthropic&logoColor=white)](https://www.anthropic.com/claude)
 
 A motivational quote generator built with TypeScript and pnpm, powered by Vercel AI SDK. Automatically generates and stores
 inspirational quotes with AI-generated titles.
 
 ## ✨ Features
 
-- 🤖 AI-powered quote generation using Gemini 2.5 Flash
+- 🤖 AI-powered quote generation using Claude Haiku 5.5 via Vercel AI Gateway
 - 🎨 **Advanced variety system** - 7,200 unique combinations (20 themes × 12 tones × 10 styles × 3 lengths)
 - 📝 Generates both quote text and creative titles
 - 💾 Dual storage: JSON + organized Markdown files
 - 📅 Automatic organization by date (`quotes/yyyy/mm/`)
 - 🔄 Smart duplicate handling - replaces quotes for same day
-- 📊 **LangFuse observability** - Optional AI tracing, metrics, and analytics
-- 🚀 **GitHub composite action** - Reusable across workflows and repositories
+- 🔐 **Keyless** - No AI API key: GitHub Actions OIDC → Vercel Trusted Sources → AI Gateway via Vercel OIDC
 - ⚙️ Automated daily commits via GitHub Actions
 - 🎯 Modular, maintainable architecture
 
 ## 🚀 Quick Start
 
-### Option 1: Use as GitHub Action (Recommended)
+### Daily automation (keyless)
 
-Add to your workflow:
+The daily workflow runs in GitHub Actions and commits the quote. The AI call runs in a Vercel
+Function (`api/quote.ts`), which reaches AI Gateway with its own Vercel OIDC token. No API keys are stored anywhere.
 
-```yaml
-- uses: ruchernchong/quotely@v1
-  with:
-    google-generative-ai-api-key: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
-```
+One-time setup:
 
-**Required secrets** (add to repository Settings → Secrets and variables → Actions):
-- `GOOGLE_GENERATIVE_AI_API_KEY` - Get from [Google AI Studio](https://aistudio.google.com/apikey)
+1. **Import this repo into Vercel** as a project. `vercel.ts` configures the function and skips deployments for the
+   daily quote commits.
+2. **Settings → Deployment Protection**: set **All Deployments** (Standard Protection leaves the production domain
+   public, so anyone could spend your AI Gateway credits).
+3. **Deployment Protection → Trusted Sources → External Services → Add → GitHub Actions**: select this repository
+   and allow **Production**.
+4. **GitHub repo → Settings → Secrets and variables → Actions → Variables**: add `QUOTE_ENDPOINT` set to the
+   production URL of the function, e.g. `https://<project>.vercel.app/api/quote`.
 
-**Optional secrets** (for AI observability):
-- `LANGFUSE_PUBLIC_KEY` - Get from [LangFuse](https://cloud.langfuse.com)
-- `LANGFUSE_SECRET_KEY`
-- `LANGFUSE_HOST` (defaults to `https://cloud.langfuse.com`)
+The workflow (`.github/workflows/generate-quote.yml`) requests a GitHub OIDC token (`id-token: write`), calls the
+endpoint with it in the `x-vercel-trusted-oidc-idp-token` header, writes the quote files and commits them with the
+built-in `GITHUB_TOKEN`.
 
-### Option 2: Run Locally
+### Run Locally
 
 **1. Install dependencies:**
 
@@ -59,13 +61,8 @@ pnpm install
 Create a `.env` file:
 
 ```bash
-# Required
-GOOGLE_GENERATIVE_AI_API_KEY=your_key_here
-
-# Optional (for AI observability)
-LANGFUSE_PUBLIC_KEY=pk-lf-...
-LANGFUSE_SECRET_KEY=sk-lf-...
-LANGFUSE_HOST=https://cloud.langfuse.com
+# Required: an AI Gateway key, or run `vercel link` then `vercel env pull .env` for a 12-hour OIDC token
+AI_GATEWAY_API_KEY=your_key_here
 ```
 
 **3. Generate a quote:**
@@ -76,7 +73,7 @@ pnpm exec tsx src/generate-quote.ts
 
 ## 📁 How It Works
 
-1. **Generate**: Uses Vercel AI SDK with Gemini 2.5 Flash to create structured quotes (title + text)
+1. **Generate**: Uses Vercel AI SDK with Claude Haiku 5.5 (via Vercel AI Gateway) to create structured quotes (title + text)
     - Randomly selects theme, tone, style, and length from variety system
     - Creates unique, context-rich prompts for maximum creativity
     - Prevents repetitive or generic quotes
@@ -86,22 +83,61 @@ pnpm exec tsx src/generate-quote.ts
     - **Existing quote**: Replaces entry in `quotes.json` and updates markdown file (deletes all files matching date
       pattern first)
     - Files stored at `quotes/yyyy/mm/dd-title-slug.md`
-4. **Automate**: GitHub Actions runs daily to generate and commit quotes
+4. **Automate**: GitHub Actions runs daily, fetches the quote from the Vercel Function, and commits it
+
+## 🧭 Architecture
+
+GitHub Actions makes the daily commit; a protected Vercel Function makes the AI call. No API keys are stored anywhere.
+
+```mermaid
+flowchart LR
+  subgraph GitHub
+    WF["Generate Quote workflow<br/>daily cron, id-token: write"]
+    REPO[("This repo<br/>quotes.json, quotes/")]
+  end
+  subgraph Vercel
+    TS["Deployment Protection<br/>Trusted Sources: this repo only"]
+    FN["api/quote function"]
+    GW["AI Gateway<br/>auth: Vercel OIDC"]
+  end
+  WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Claude Haiku 5.5"]
+  WF -- "commit via GITHUB_TOKEN" --> REPO
+```
+
+```mermaid
+sequenceDiagram
+  participant W as Workflow
+  participant G as GitHub OIDC
+  participant F as api/quote (Vercel)
+  participant A as AI Gateway
+  participant R as Repo
+  W->>G: Request ID token
+  G-->>W: ID token
+  W->>F: GET with x-vercel-trusted-oidc-idp-token
+  Note over F: Trusted Sources check
+  F->>A: generateObject (Vercel OIDC)
+  A-->>F: Title and text
+  F-->>W: JSON quote
+  W->>W: Write quote files
+  W->>R: git push via GITHUB_TOKEN
+```
 
 ## 🏗️ Project Structure
 
 ```
+api/
+└── quote.ts               # Vercel Function: generates a quote via AI Gateway (OIDC)
+vercel.ts                  # Vercel project configuration (@vercel/config)
 src/
 ├── config.ts              # Constants
 ├── config/
 │   └── quote-variety.ts       # Variety system (themes, tones, styles, lengths)
-├── instrumentation.ts     # LangFuse OpenTelemetry tracing setup
 ├── types/quote.ts         # TypeScript interfaces
 ├── services/              # Core services
-│   ├── generator.ts           # AI quote generation with variety + telemetry
+│   ├── generator.ts           # AI quote generation with variety system
 │   ├── json-storage.ts        # JSON read/write/replace operations
 │   └── markdown-storage.ts    # Markdown create/delete operations
-└── generate-quote.ts      # Main script with LangFuse tracing
+└── generate-quote.ts      # Main script: fetch (CI) or generate (local) a quote, then store it
 tests/
 └── services/              # Service-layer tests (14 test cases)
     ├── json-storage.test.ts   # JSON storage & replacement tests
@@ -124,28 +160,6 @@ comparative, imperative, reflective
 **3 Lengths**: brief (20-40 words), standard (40-70 words), expansive (70-100 words)
 
 **Result**: 7,200 possible combinations ensuring fresh, diverse quotes every day.
-
-## 📊 Observability
-
-This project uses **LangFuse** for comprehensive AI observability and analytics:
-
-**What's Tracked:**
-
-- 🎯 Every quote generation trace with full lifecycle
-- 📈 Model usage metrics (Gemini 2.5 Flash)
-- 💰 Token consumption and cost analysis
-- ⏱️ Latency and performance metrics
-- 🏷️ Custom metadata (theme, tone, style, length)
-- 📝 Input/output tracking for each generation
-
-**Integration Details:**
-
-- Uses OpenTelemetry with `@langfuse/otel` and `@langfuse/tracing`
-- Automatic span collection via `LangfuseSpanProcessor`
-- Vercel AI SDK telemetry enabled with `experimental_telemetry`
-- Proper flush handling for short-lived environments
-
-**View your traces:** https://cloud.langfuse.com
 
 ## 🧪 Development
 
@@ -185,79 +199,13 @@ This project uses [Husky](https://typicode.github.io/husky/) to enforce code qua
 - Workflow concurrency limits prevent race conditions
 - Pinned runtime versions (pnpm with Node.js 26) for reproducible builds
 
-## 🤖 GitHub Action Usage
-
-### Composite Action
-
-This project is available as a **reusable GitHub composite action**. The action encapsulates:
-- pnpm with Node.js 26 runtime setup
-- Dependency installation
-- Quote generation with AI
-- Optional automatic commits
-
-### Action Inputs
-
-| Input | Required | Default | Description |
-|-------|----------|---------|-------------|
-| `google-generative-ai-api-key` | ✅ Yes | - | Google Generative AI API key |
-| `langfuse-public-key` | ❌ No | - | LangFuse public key (optional) |
-| `langfuse-secret-key` | ❌ No | - | LangFuse secret key (optional) |
-| `langfuse-host` | ❌ No | - | LangFuse host URL (optional) |
-| `auto-commit` | ❌ No | `'true'` | Auto-commit and push changes |
-
-### Example Workflows
-
-**Daily automated quotes:**
-
-```yaml
-name: Generate Quote
-on:
-  schedule:
-    - cron: "0 0 * * *"  # Daily at midnight UTC
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-concurrency:
-  group: quote-generation
-  cancel-in-progress: true
-
-jobs:
-  generate-quote:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ruchernchong/quotely@v1
-        with:
-          google-generative-ai-api-key: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
-          langfuse-public-key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
-          langfuse-secret-key: ${{ secrets.LANGFUSE_SECRET_KEY }}
-          langfuse-host: ${{ secrets.LANGFUSE_HOST }}
-```
-
-**Manual trigger without commits:**
-
-```yaml
-name: Generate Quote (No Commit)
-on: workflow_dispatch
-
-jobs:
-  generate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ruchernchong/quotely@v1
-        with:
-          google-generative-ai-api-key: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
-          auto-commit: 'false'
-```
+## 🤖 GitHub Actions
 
 ### Workflow Behavior
 
 - **First run of the day**: Creates new quote and commits
 - **Subsequent runs**: Replaces existing quote and commits
-- **Auto-commit enabled**: Each run creates a commit with message `chore: update quote [skip ci]`
+- Each run creates a commit with message `chore: update quote [skip ci]`
 
 **Additional workflows:**
 
@@ -283,13 +231,9 @@ Semantic-release keeps project versions, changelog entries, and GitHub releases 
 **AI & Data:**
 
 - [Vercel AI SDK](https://ai-sdk.dev) - AI integration framework
-- [Gemini 2.5 Flash](https://ai.google.dev) - Google's AI model
+- [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) - Unified model access (Claude Haiku 5.5 by default)
 - [Zod](https://zod.dev) - Schema validation
 
-**Observability:**
-
-- [LangFuse](https://langfuse.com) - AI observability and analytics
-- [OpenTelemetry](https://opentelemetry.io) - Distributed tracing
 
 **Utilities:**
 

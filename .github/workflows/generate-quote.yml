@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 concurrency:
   group: quote-generation
@@ -19,13 +20,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      - name: Generate daily quote
-        uses: ./
+      - name: Setup pnpm, Node.js and install dependencies
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          google-generative-ai-api-key: ${{ secrets.GOOGLE_GENERATIVE_AI_API_KEY }}
-          langfuse-public-key: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
-          langfuse-secret-key: ${{ secrets.LANGFUSE_SECRET_KEY }}
-          langfuse-host: ${{ secrets.LANGFUSE_HOST }}
-          auto-commit: 'true'
-          git-user-name: 'ruchernchong'
-          git-user-email: '10343662+ruchernchong@users.noreply.github.com'
+          cache: true
+
+      - name: Generate quote
+        run: pnpm exec tsx src/generate-quote.ts
+        env:
+          QUOTE_ENDPOINT: ${{ vars.QUOTE_ENDPOINT }}
+
+      - name: Commit and push changes
+        env:
+          GIT_USER_NAME: ruchernchong
+          GIT_USER_EMAIL: 10343662+ruchernchong@users.noreply.github.com
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "$GIT_USER_NAME"
+            git config user.email "$GIT_USER_EMAIL"
+            git add quotes.json quotes/
+            HUSKY=0 git commit -m "chore: update quote [skip ci]"
+            git push
+          else
+            echo "No changes to commit."
+          fi

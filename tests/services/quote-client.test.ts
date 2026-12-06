@@ -1,0 +1,80 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchQuote } from "@/services/quote-client";
+
+const TOKEN_URL = "https://token.actions.example/oidc?api-version=2.0";
+const ENDPOINT = "https://quotely.example.vercel.app/api/quote";
+
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+
+describe("quote-client", () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_URL", TOKEN_URL);
+    vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "runner-request-token");
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  it("should throw when the GitHub OIDC variables are missing", async () => {
+    vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_URL", "");
+
+    await expect(fetchQuote(ENDPOINT)).rejects.toThrow("id-token: write");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("should request the OIDC token with the runner request token", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ value: "github-oidc-jwt" }))
+      .mockResolvedValueOnce(jsonResponse({ title: "T", text: "Q" }));
+
+    await fetchQuote(ENDPOINT);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(1, TOKEN_URL, {
+      headers: { Authorization: "Bearer runner-request-token" },
+    });
+  });
+
+  it("should send the OIDC token to the endpoint and return the quote", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ value: "github-oidc-jwt" }))
+      .mockResolvedValueOnce(
+        jsonResponse({ title: "Small Steps", text: "Keep going." }),
+      );
+
+    const quote = await fetchQuote(ENDPOINT);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(2, ENDPOINT, {
+      headers: { "x-vercel-trusted-oidc-idp-token": "github-oidc-jwt" },
+    });
+    expect(quote).toEqual({ title: "Small Steps", text: "Keep going." });
+  });
+
+  it("should throw when the OIDC token request fails", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({}, 403));
+
+    await expect(fetchQuote(ENDPOINT)).rejects.toThrow(
+      "GitHub OIDC token request failed: 403",
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("should throw when the quote endpoint rejects the request", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ value: "github-oidc-jwt" }))
+      .mockResolvedValueOnce(jsonResponse({}, 401));
+
+    await expect(fetchQuote(ENDPOINT)).rejects.toThrow(
+      "Quote endpoint returned 401",
+    );
+  });
+});

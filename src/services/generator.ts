@@ -1,10 +1,8 @@
-import { google } from "@ai-sdk/google";
-import { updateActiveObservation } from "@langfuse/tracing";
 import { generateObject } from "ai";
 import { z } from "zod";
-import { generateVariety } from "@/config/quote-variety";
 import type { GeneratedQuote } from "@/types/quote";
-import { readMarkdown } from "@/utils/read-markdown";
+import { generateVariety } from "../config/quote-variety";
+import { readMarkdown } from "../utils/read-markdown";
 
 const promptTemplate = readMarkdown({
   filename: "generate-quote.md",
@@ -20,18 +18,8 @@ export const generateQuote = async (): Promise<GeneratedQuote> => {
     .replace("{{style}}", variety.style)
     .replace("{{length}}", variety.length.range);
 
-  // Update observation with input metadata
-  updateActiveObservation({
-    input: {
-      theme: variety.theme,
-      tone: variety.tone,
-      style: variety.style,
-      length: variety.length.name,
-    },
-  });
-
   const { object } = await generateObject({
-    model: google("gemini-2.5-flash"),
+    model: "anthropic/claude-haiku-5.5",
     schema: z.object({
       title: z
         .string()
@@ -45,21 +33,6 @@ export const generateQuote = async (): Promise<GeneratedQuote> => {
         ),
     }),
     prompt,
-    experimental_telemetry: {
-      isEnabled: true,
-      functionId: "generate-quote",
-      metadata: {
-        theme: variety.theme,
-        tone: variety.tone,
-        style: variety.style,
-        length: variety.length.name,
-      },
-    },
-  });
-
-  // Update observation with output
-  updateActiveObservation({
-    output: object,
   });
 
   return object;
