@@ -8,7 +8,8 @@ export const config: VercelConfig = {
       VERCEL_EXPERIMENTAL_BACKENDS: "1",
     },
   },
-  // Skip deployments for the daily quote commits, which only touch quote data.
+  // Skip deployments for semantic-release commits and for the daily quote
+  // commits, which only touch quote data.
   ignoreCommand:
-    "git diff --quiet HEAD^ HEAD -- . ':(exclude)quotes' ':(exclude)quotes.json'",
+    "git log -1 --format=%s | grep -q '^chore: release ' || git diff --quiet HEAD^ HEAD -- . ':(exclude)quotes' ':(exclude)quotes.json'",
 };
