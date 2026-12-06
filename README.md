@@ -127,7 +127,7 @@ sequenceDiagram
 ```
 vercel.ts                  # Vercel project configuration (@vercel/config)
 src/
-├── server.ts              # h3 app on Vercel: GET /api/quote via AI Gateway (OIDC)
+├── server.ts              # h3 app on Vercel: GET / service info, GET /api/quote via AI Gateway (OIDC)
 ├── config.ts              # Constants
 ├── config/
 │   └── quote-variety.ts       # Variety system (themes, tones, styles, lengths)

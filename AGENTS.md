@@ -58,7 +58,7 @@ pnpm lint
 ```
 vercel.ts                  # Vercel project config (@vercel/config): h3 framework, VERCEL_EXPERIMENTAL_BACKENDS, ignoreCommand
 src/
-├── server.ts              # h3 app on Vercel: GET /api/quote generates a quote (AI Gateway via Vercel OIDC)
+├── server.ts              # h3 app on Vercel: GET / service info, GET /api/quote generates a quote (AI Gateway via OIDC)
 ├── config.ts              # Constants (file paths)
 ├── config/
 │   └── quote-variety.ts       # Quote variety configuration (themes, tones, styles, lengths)

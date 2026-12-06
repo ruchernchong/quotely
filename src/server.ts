@@ -5,6 +5,11 @@ import { generateQuote } from "./services/generator";
 // AI Gateway authenticates with the deployment's Vercel OIDC token, so no API key is needed.
 const app = new H3();
 
+app.get("/", () => ({
+  name: "quotely",
+  endpoints: { quote: "GET /api/quote" },
+}));
+
 app.get("/api/quote", () => generateQuote());
 
 export default app;
