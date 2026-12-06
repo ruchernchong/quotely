@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { generateObject } from "ai";
 import { z } from "zod";
 import type { GeneratedQuote } from "@/types/quote";
-import { generateVariety } from "../config/quote-variety.js";
+import { generateVariety } from "../config/quote-variety";
 
 // A static path, so Vercel's file tracing ships the prompt with the function.
 const promptTemplate = readFileSync(
