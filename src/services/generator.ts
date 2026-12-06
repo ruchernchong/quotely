@@ -20,7 +20,13 @@ export const generateQuote = async (): Promise<GeneratedQuote> => {
     .replace("{{length}}", variety.length.range);
 
   const { object } = await generateObject({
-    model: "anthropic/claude-haiku-5.5",
+    // Free-tier models; AI Gateway tries the fallbacks in order if the primary fails.
+    model: "nvidia/nemotron-3.5-lightning-free",
+    providerOptions: {
+      gateway: {
+        models: ["recursive/flint-v1.1", "alibaba/qwen4-35b-a3b"],
+      },
+    },
     schema: z.object({
       title: z
         .string()
