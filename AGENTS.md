@@ -78,7 +78,7 @@ vercel.ts                  # Vercel project config (@vercel/config): nitro frame
 nitro.config.ts            # Nitro build: routes everything to src/server.ts, workflow/nitro module (default options)
 src/
 ├── server.ts              # h3 app on Vercel: GET / service info, POST /api/quote starts the workflow (returns runId),
-│                          #   GET /api/quote/:runId returns the run status and, once completed, the quote
+│                          #   (run pinned to region sin1); GET /api/quote/:runId returns the run status and, once completed, the quote
 ├── workflows/
 │   └── generate-quote.ts      # generateQuoteWorkflow ("use workflow") → generateQuoteStep ("use step") → generateQuote
 ├── prompts/

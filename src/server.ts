@@ -16,7 +16,8 @@ app.get("/", () => ({
 
 // Starts the durable quote workflow and returns at once with its run ID.
 app.post("/api/quote", async () => {
-  const run = await start(generateQuoteWorkflow);
+  // Pin the run's storage and queue to Singapore, where the project's functions run.
+  const run = await start(generateQuoteWorkflow, [], { region: "sin1" });
   return { runId: run.runId };
 });
 
