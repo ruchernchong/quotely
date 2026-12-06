@@ -277,7 +277,9 @@ pnpm release
 **Configuration:**
 
 - `.releaserc.json` - Semantic release configuration
-- Plugins: commit-analyzer, release-notes-generator, changelog, npm (no publish), github, git
+- Plugins: commit-analyzer, release-notes-generator, changelog, exec, github, git. `@semantic-release/exec` bumps
+  `package.json` with `pnpm version`; `@semantic-release/npm` is not used because it shells out to `npm`, which fails the
+  `devEngines` pnpm check
 - Package is marked as `private` to prevent npm publishing
 
 **Note**: The workflow includes `[skip ci]` in release commits to prevent infinite loops.
