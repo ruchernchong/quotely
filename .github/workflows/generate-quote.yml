@@ -40,6 +40,8 @@ jobs:
             git config user.email "$GIT_USER_EMAIL"
             git add quotes.json quotes/
             HUSKY=0 git commit -m "chore: update quote [skip ci]"
+            # Replay onto commits pushed during the run (e.g. a release commit).
+            git pull --rebase
             git push
           else
             echo "No changes to commit."
