@@ -16,7 +16,7 @@ inspirational quotes with AI-generated titles.
 
 ## ✨ Features
 
-- 🤖 AI-powered quote generation using Claude Haiku 5.5 via Vercel AI Gateway
+- 🤖 AI-powered quote generation using Claude Haiku 5.5 via Vercel AI Gateway, with a free-tier fallback
 - 🎨 **Advanced variety system** - 7,200 unique combinations (20 themes × 12 tones × 10 styles × 3 lengths)
 - 📝 Generates both quote text and creative titles
 - 💾 Dual storage: JSON + organized Markdown files
@@ -100,7 +100,7 @@ flowchart LR
     FN["h3 app<br/>GET /api/quote"]
     GW["AI Gateway<br/>auth: Vercel OIDC"]
   end
-  WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Claude Haiku 5.5"]
+  WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Claude Haiku 5.5<br/>fallback: Nemotron"]
   WF -- "commit via GITHUB_TOKEN" --> REPO
 ```
 
