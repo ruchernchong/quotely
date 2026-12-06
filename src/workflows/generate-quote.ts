@@ -4,7 +4,6 @@ import { generateQuote } from "../services/generator";
 import type { GeneratedQuote } from "../types/quote";
 
 // The AI call runs as a durable step; the workflow only orchestrates it.
-// Retries happen here (re-queued, nothing waits in a function) instead of inside the AI SDK.
 export async function generateQuoteStep(): Promise<GeneratedQuote> {
   "use step";
   try {

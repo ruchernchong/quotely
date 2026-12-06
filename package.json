@@ -12,7 +12,8 @@
     "prepare": "husky",
     "release": "semantic-release",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run -c vitest.integration.config.ts"
   },
   "dependencies": {
     "ai": "5.0.188",
@@ -35,6 +36,7 @@
     "@semantic-release/github": "11.0.6",
     "@vercel/config": "0.15.2",
     "@vitest/coverage-v8": "5.1.2",
+    "@workflow/vitest": "5.0.18",
     "conventional-changelog-conventionalcommits": "9.3.1",
     "husky": "9.1.7",
     "lint-staged": "16.4.0",

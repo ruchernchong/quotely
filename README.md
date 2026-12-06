@@ -181,6 +181,9 @@ pnpm test
 
 # With coverage (text, lcov, json-summary)
 pnpm test:coverage
+
+# Workflow integration tests (@workflow/vitest, in-process Local World, AI SDK mocked)
+pnpm test:integration
 ```
 
 Tests use Vitest's `describe`/`it("should …")` convention and rely on Node-compatible modules via `node:`-prefixed
@@ -226,7 +229,7 @@ This project uses [Husky](https://typicode.github.io/husky/) to enforce code qua
 
 Semantic-release keeps project versions, changelog entries, and GitHub releases in sync with Conventional Commits.
 
-- `.github/workflows/ci.yml` runs `pnpm test:coverage` on pull requests and pushes to `main`
+- `.github/workflows/ci.yml` runs `pnpm test:coverage` and `pnpm test:integration` on pull requests and pushes to `main`
 - `.github/workflows/release.yml` runs after CI succeeds on `main` and executes `pnpm exec semantic-release`
 - Releases update `CHANGELOG.md`, tag the commit, and publish GitHub releases without publishing to npm
 - Run `pnpm release` locally to trigger the same flow (requires `GITHUB_TOKEN` with repo scope when run outside CI)

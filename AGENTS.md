@@ -47,7 +47,14 @@ pnpm test
 
 # With coverage (text, lcov, json-summary)
 pnpm test:coverage
+
+# Workflow integration tests (@workflow/vitest, in-process Local World, AI SDK mocked)
+pnpm test:integration
 ```
+
+Unit tests (`vitest.config.ts`) exclude `*.integration.test.ts`; those run only under `vitest.integration.config.ts`,
+whose `workflow()` plugin compiles the directives and inlines `@workflow/vitest` so `vi.mock("ai")` reaches step code.
+Keep `@workflow/vitest` on the same major as `workflow`.
 
 Tests use Vitest's `describe`/`it("should …")` convention and rely on Node-compatible modules via `node:`-prefixed
 imports when dealing with the filesystem.
@@ -95,11 +102,12 @@ tests/
 │   ├── markdown-storage.test.ts # Markdown storage tests
 │   └── quote-client.test.ts   # fetchQuote OIDC, start and poll flow (fetch and env stubbed)
 ├── workflows/
-│   └── generate-quote.test.ts # generateQuoteStep as a plain function: FatalError mapping
+│   ├── generate-quote.test.ts # generateQuoteStep as a plain function: FatalError mapping
+│   └── generate-quote.integration.test.ts # Whole workflow via @workflow/vitest (vitest.integration.config.ts)
 └── utils/
     └── read-markdown.test.ts  # Template file loading
 .github/workflows/
-├── ci.yml                 # Tests with coverage + Codecov upload on PRs and pushes to main
+├── ci.yml                 # Unit tests with coverage + Codecov upload, then workflow integration tests
 ├── generate-quote.yml     # Daily quote generation workflow (runs the Vercel Workflow, then commits)
 └── release.yml           # Semantic release workflow
 ```
@@ -143,9 +151,8 @@ the existing quote rather than skip or append.
 - `generator.ts` uses relative imports for runtime values because Nitro and the workflow step bundle build it, and imports
   the prompt from `src/prompts/generate-quote.ts` (a string, not a `.md` read from disk) so every bundle ships it
 - **Vercel Workflows** (`workflow` package, `workflow/nitro` module): `src/workflows/generate-quote.ts` wraps the AI call in
-  a `"use step"` function; the `"use workflow"` function only orchestrates. The step owns retries (Workflow default of 3,
-  re-queued so nothing waits in a function), so `generateObject` uses `maxRetries: 0` and a 120s `abortSignal` timeout
-  (the step's function has `maxDuration: "max"`). Non-retryable `APICallError`s (auth, bad request) become `FatalError`.
+  a `"use step"` function; the `"use workflow"` function only orchestrates. Retries use the defaults (Workflow step retries and
+  the AI SDK's own); `generateObject` has a 120s `abortSignal` timeout (the step's function has `maxDuration: "max"`). Non-retryable `APICallError`s (auth, bad request) become `FatalError`.
   `zod` must stay on the version `@workflow/world-vercel` needs (it bundles into the step code and calls `z.compile`). Local runs with
   `pnpm dev` store state in `.workflow-data/`; inspect them with `pnpm exec workflow web` or
   `pnpm exec workflow inspect runs`

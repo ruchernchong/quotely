@@ -8,7 +8,11 @@ export default defineConfig({
     },
   },
   test: {
-    exclude: [...configDefaults.exclude, ".claude/**"],
+    exclude: [
+      ...configDefaults.exclude,
+      ".claude/**",
+      "**/*.integration.test.ts",
+    ],
     coverage: {
       reporter: ["text", "lcov", "json-summary"],
     },

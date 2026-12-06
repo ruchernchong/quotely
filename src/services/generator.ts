@@ -14,8 +14,6 @@ export const generateQuote = async (): Promise<GeneratedQuote> => {
 
   const { object } = await generateObject({
     model: gateway("anthropic/claude-haiku-5.5"),
-    // The workflow step retries durably; in-process retries would hold the function during backoff.
-    maxRetries: 0,
     // The step's function has maxDuration "max"; bound a hung call instead of paying for it.
     abortSignal: AbortSignal.timeout(120_000),
     // AI Gateway falls back to this free-tier model if Haiku fails.
