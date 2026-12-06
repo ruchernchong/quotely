@@ -1,11 +1,14 @@
 # Quotely
 
-[![GitHub release](https://img.shields.io/github/v/release/ruchernchong/quotely)](https://github.com/ruchernchong/quotely/releases)
-[![CI](https://github.com/ruchernchong/quotely/actions/workflows/ci.yml/badge.svg)](https://github.com/ruchernchong/quotely/actions/workflows/ci.yml)
-[![License](https://img.shields.io/github/license/ruchernchong/quotely)](LICENSE)
-[![pnpm](https://img.shields.io/badge/pnpm-000?logo=pnpm&logoColor=fff)](https://pnpm.io)
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=fff)](https://www.typescriptlang.org/)
-[![Vercel AI SDK](https://img.shields.io/badge/Vercel_AI_SDK-000?logo=vercel&logoColor=fff)](https://sdk.vercel.ai/)
+[![Release](https://img.shields.io/github/v/release/ruchernchong/quotely?style=flat-square&logo=github&logoColor=white&label=release)](https://github.com/ruchernchong/quotely/releases)
+[![CI](https://img.shields.io/github/actions/workflow/status/ruchernchong/quotely/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI)](https://github.com/ruchernchong/quotely/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/codecov/c/github/ruchernchong/quotely?style=flat-square&logo=codecov&logoColor=white&label=coverage)](https://codecov.io/gh/ruchernchong/quotely)
+[![License](https://img.shields.io/github/license/ruchernchong/quotely?style=flat-square&label=license)](LICENSE)
+
+[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![pnpm](https://img.shields.io/badge/pnpm-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io)
+[![Vercel AI SDK](https://img.shields.io/badge/Vercel_AI_SDK-000000?style=flat-square&logo=vercel&logoColor=white)](https://ai-sdk.dev/)
+[![Gemini](https://img.shields.io/badge/Gemini_2.5_Flash-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)](https://ai.google.dev)
 
 A motivational quote generator built with TypeScript and pnpm, powered by Vercel AI SDK. Automatically generates and stores
 inspirational quotes with AI-generated titles.
