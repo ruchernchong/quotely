@@ -20,7 +20,7 @@ export const generateQuote = async (): Promise<GeneratedQuote> => {
     .replace("{{length}}", variety.length.range);
 
   const { object } = await generateObject({
-    model: "nvidia/nemotron-3.5-lightning-free",
+    model: "anthropic/claude-haiku-5.5",
     schema: z.object({
       title: z
         .string()
