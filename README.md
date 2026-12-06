@@ -9,14 +9,14 @@
 [![pnpm](https://img.shields.io/badge/pnpm-F69220?style=flat-square&logo=pnpm&logoColor=white)](https://pnpm.io)
 [![Vercel AI SDK](https://img.shields.io/badge/Vercel_AI_SDK-000000?style=flat-square&logo=vercel&logoColor=white)](https://ai-sdk.dev/)
 [![Vercel AI Gateway](https://img.shields.io/badge/Vercel_AI_Gateway-000000?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com/docs/ai-gateway)
-[![Claude Haiku 5.5](https://img.shields.io/badge/Claude_Haiku_5.5-D97757?style=flat-square&logo=anthropic&logoColor=white)](https://www.anthropic.com/claude)
+[![Nemotron 3.5 Lightning](https://img.shields.io/badge/Nemotron_3.5_Lightning-76B900?style=flat-square&logo=nvidia&logoColor=white)](https://vercel.com/ai-gateway/models)
 
 A motivational quote generator built with TypeScript and pnpm, powered by Vercel AI SDK. Automatically generates and stores
 inspirational quotes with AI-generated titles.
 
 ## ✨ Features
 
-- 🤖 AI-powered quote generation using Claude Haiku 5.5 via Vercel AI Gateway
+- 🤖 AI-powered quote generation using free-tier models on Vercel AI Gateway, with automatic fallbacks
 - 🎨 **Advanced variety system** - 7,200 unique combinations (20 themes × 12 tones × 10 styles × 3 lengths)
 - 📝 Generates both quote text and creative titles
 - 💾 Dual storage: JSON + organized Markdown files
@@ -73,7 +73,7 @@ pnpm exec tsx src/generate-quote.ts
 
 ## 📁 How It Works
 
-1. **Generate**: Uses Vercel AI SDK with Claude Haiku 5.5 (via Vercel AI Gateway) to create structured quotes (title + text)
+1. **Generate**: Uses Vercel AI SDK with free-tier models (via Vercel AI Gateway, with fallbacks) to create structured quotes (title + text)
     - Randomly selects theme, tone, style, and length from variety system
     - Creates unique, context-rich prompts for maximum creativity
     - Prevents repetitive or generic quotes
@@ -100,7 +100,7 @@ flowchart LR
     FN["h3 app<br/>GET /api/quote"]
     GW["AI Gateway<br/>auth: Vercel OIDC"]
   end
-  WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Claude Haiku 5.5"]
+  WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Nemotron 3.5 Lightning<br/>fallbacks: Flint, Qwen"]
   WF -- "commit via GITHUB_TOKEN" --> REPO
 ```
 
@@ -230,7 +230,7 @@ Semantic-release keeps project versions, changelog entries, and GitHub releases 
 **AI & Data:**
 
 - [Vercel AI SDK](https://ai-sdk.dev) - AI integration framework
-- [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) - Unified model access (Claude Haiku 5.5 by default)
+- [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) - Unified model access (free-tier Nemotron with fallbacks by default)
 - [Zod](https://zod.dev) - Schema validation
 
 
