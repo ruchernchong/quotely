@@ -1,3 +1,13 @@
+## [2.2.0](https://github.com/ruchernchong/quotely/compare/v2.1.0...v2.2.0) (2026-12-06)
+
+### Features
+
+* backfill quotes for given dates ([8dabbc7](https://github.com/ruchernchong/quotely/commit/8dabbc7fdc7073e6d7f29337ce82d7136c619ae2))
+
+### Continuous Integrations
+
+* rebase quote commit before pushing ([2afc749](https://github.com/ruchernchong/quotely/commit/2afc74927b45b56ed3144b94f8e3c93c83fbc5f2))
+
 ## [2.1.0](https://github.com/ruchernchong/quotely/compare/v2.0.0...v2.1.0) (2026-12-06)
 
 ### Features
