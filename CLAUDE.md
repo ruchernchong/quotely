@@ -34,6 +34,9 @@ pnpm install
 
 ```bash
 pnpm test
+
+# With coverage (text, lcov, json-summary)
+pnpm test:coverage
 ```
 
 Tests use Vitest's `describe`/`it("should …")` convention and rely on Node-compatible modules via `node:`-prefixed
@@ -71,6 +74,7 @@ tests/
     ├── json-storage.test.ts   # JSON storage tests (14 test cases)
     └── markdown-storage.test.ts # Markdown storage tests (Vitest test framework)
 .github/workflows/
+├── ci.yml                 # Tests with coverage + Codecov upload on PRs and pushes to main
 ├── generate-quote.yml     # Daily quote generation workflow (uses composite action)
 └── release.yml           # Semantic release workflow
 ```
@@ -310,8 +314,9 @@ This project uses **semantic-release** to automate versioning and releases based
 
 **Automation:**
 
-- Releases are triggered automatically on push to `main` branch via GitHub Actions (`.github/workflows/release.yml`)
-- Tests must pass before release workflow runs
+- Releases are triggered automatically via GitHub Actions (`.github/workflows/release.yml`) once the CI workflow
+  (`.github/workflows/ci.yml`) succeeds for a push to `main` (`workflow_run` trigger)
+- Tests must pass before the release workflow runs; failed or cancelled CI runs skip the release
 - Workflow runs `pnpm exec semantic-release` with `GITHUB_TOKEN` authentication
 
 **Manual release:**

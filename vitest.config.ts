@@ -9,7 +9,7 @@ export default defineConfig({
   },
   test: {
     coverage: {
-      reporter: ["lcov"],
+      reporter: ["text", "lcov", "json-summary"],
     },
   },
 });
