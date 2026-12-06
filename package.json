@@ -9,7 +9,8 @@
     "lint": "biome check .",
     "prepare": "husky",
     "release": "semantic-release",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
     "@ai-sdk/google": "2.0.73",

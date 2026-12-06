@@ -34,6 +34,9 @@ pnpm install
 
 ```bash
 pnpm test
+
+# With coverage (text, lcov, json-summary)
+pnpm test:coverage
 ```
 
 Tests use Vitest's `describe`/`it("should …")` convention and rely on Node-compatible modules via `node:`-prefixed
