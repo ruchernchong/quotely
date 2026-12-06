@@ -85,6 +85,43 @@ pnpm exec tsx src/generate-quote.ts
     - Files stored at `quotes/yyyy/mm/dd-title-slug.md`
 4. **Automate**: GitHub Actions runs daily, fetches the quote from the Vercel Function, and commits it
 
+## 🧭 Architecture
+
+GitHub Actions makes the daily commit; a protected Vercel Function makes the AI call. No API keys are stored anywhere.
+
+```mermaid
+flowchart LR
+  subgraph GitHub
+    WF["Generate Quote workflow<br/>daily cron, id-token: write"]
+    REPO[("This repo<br/>quotes.json, quotes/")]
+  end
+  subgraph Vercel
+    TS["Deployment Protection<br/>Trusted Sources: this repo only"]
+    FN["api/quote function"]
+    GW["AI Gateway<br/>auth: Vercel OIDC"]
+  end
+  WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Claude Haiku 5.5"]
+  WF -- "commit via GITHUB_TOKEN" --> REPO
+```
+
+```mermaid
+sequenceDiagram
+  participant W as Workflow
+  participant G as GitHub OIDC
+  participant F as api/quote (Vercel)
+  participant A as AI Gateway
+  participant R as Repo
+  W->>G: Request ID token
+  G-->>W: ID token
+  W->>F: GET with x-vercel-trusted-oidc-idp-token
+  Note over F: Trusted Sources check
+  F->>A: generateObject (Vercel OIDC)
+  A-->>F: Title and text
+  F-->>W: JSON quote
+  W->>W: Write quote files
+  W->>R: git push via GITHUB_TOKEN
+```
+
 ## 🏗️ Project Structure
 
 ```
