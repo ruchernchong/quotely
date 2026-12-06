@@ -30,12 +30,13 @@ inspirational quotes with AI-generated titles.
 
 ### Daily automation (keyless)
 
-The daily workflow runs in GitHub Actions and commits the quote. The AI call runs in an h3
-app on Vercel (`src/server.ts`), which reaches AI Gateway with its own Vercel OIDC token. No API keys are stored anywhere.
+The daily workflow runs in GitHub Actions and commits the quote. The AI call runs as a durable
+[Vercel Workflow](https://vercel.com/docs/workflows) in an h3 app on Vercel (`src/server.ts`, built with Nitro), which
+reaches AI Gateway with its own Vercel OIDC token. No API keys are stored anywhere.
 
 One-time setup:
 
-1. **Import this repo into Vercel** as a project. `vercel.ts` builds the h3 app with `VERCEL_EXPERIMENTAL_BACKENDS` and skips deployments for the
+1. **Import this repo into Vercel** as a project. `vercel.ts` builds the h3 app with Nitro (`pnpm build`) and skips deployments for the
    daily quote commits.
 2. **Settings → Deployment Protection**: set **All Deployments** (Standard Protection leaves the production domain
    public, so anyone could spend your AI Gateway credits).
@@ -44,9 +45,10 @@ One-time setup:
 4. **GitHub repo → Settings → Secrets and variables → Actions → Variables**: add `QUOTE_ENDPOINT` set to the
    production URL of the function, e.g. `https://<project>.vercel.app/api/quote`.
 
-The workflow (`.github/workflows/generate-quote.yml`) requests a GitHub OIDC token (`id-token: write`), calls the
-endpoint with it in the `x-vercel-trusted-oidc-idp-token` header, writes the quote files and commits them with the
-built-in `GITHUB_TOKEN`.
+The workflow (`.github/workflows/generate-quote.yml`) requests a GitHub OIDC token (`id-token: write`), sends
+`POST /api/quote` with it in the `x-vercel-trusted-oidc-idp-token` header to start a workflow run, polls
+`GET /api/quote/:runId` until the run completes, writes the quote files and commits them with the built-in
+`GITHUB_TOKEN`.
 
 ### Run Locally
 
@@ -83,11 +85,11 @@ pnpm exec tsx src/generate-quote.ts
     - **Existing quote**: Replaces entry in `quotes.json` and updates markdown file (deletes all files matching date
       pattern first)
     - Files stored at `quotes/yyyy/mm/dd-title-slug.md`
-4. **Automate**: GitHub Actions runs daily, fetches the quote from the Vercel Function, and commits it
+4. **Automate**: GitHub Actions runs daily, starts the quote workflow on Vercel, polls it for the quote, and commits it
 
 ## 🧭 Architecture
 
-GitHub Actions makes the daily commit; a protected Vercel Function makes the AI call. No API keys are stored anywhere.
+GitHub Actions makes the daily commit; a durable Vercel Workflow on a protected deployment makes the AI call. No API keys are stored anywhere.
 
 ```mermaid
 flowchart LR
@@ -97,10 +99,11 @@ flowchart LR
   end
   subgraph Vercel
     TS["Deployment Protection<br/>Trusted Sources: this repo only"]
-    FN["h3 app<br/>GET /api/quote"]
+    FN["h3 app<br/>POST /api/quote<br/>GET /api/quote/:runId"]
+    WK["Vercel Workflow<br/>generateQuoteStep"]
     GW["AI Gateway<br/>auth: Vercel OIDC"]
   end
-  WF -- "GitHub OIDC token" --> TS --> FN --> GW --> M["Claude Haiku 5.5<br/>fallback: Nemotron"]
+  WF -- "GitHub OIDC token" --> TS --> FN --> WK --> GW --> M["Claude Haiku 5.5<br/>fallback: Nemotron"]
   WF -- "commit via GITHUB_TOKEN" --> REPO
 ```
 
@@ -109,15 +112,21 @@ sequenceDiagram
   participant W as Workflow
   participant G as GitHub OIDC
   participant F as h3 app (Vercel)
+  participant K as Vercel Workflow
   participant A as AI Gateway
   participant R as Repo
   W->>G: Request ID token
   G-->>W: ID token
-  W->>F: GET with x-vercel-trusted-oidc-idp-token
+  W->>F: POST /api/quote with x-vercel-trusted-oidc-idp-token
   Note over F: Trusted Sources check
-  F->>A: generateObject (Vercel OIDC)
-  A-->>F: Title and text
-  F-->>W: JSON quote
+  F->>K: start(generateQuoteWorkflow)
+  F-->>W: runId
+  K->>A: generateObject in a step (Vercel OIDC)
+  A-->>K: Title and text
+  loop until completed
+    W->>F: GET /api/quote/:runId
+    F-->>W: status (and quote when completed)
+  end
   W->>W: Write quote files
   W->>R: git push via GITHUB_TOKEN
 ```
@@ -126,8 +135,11 @@ sequenceDiagram
 
 ```
 vercel.ts                  # Vercel project configuration (@vercel/config)
+nitro.config.ts            # Nitro build with the workflow/nitro module
 src/
-├── server.ts              # h3 app on Vercel: GET / service info, GET /api/quote via AI Gateway (OIDC)
+├── server.ts              # h3 app on Vercel: POST /api/quote starts the workflow, GET /api/quote/:runId polls it
+├── workflows/
+│   └── generate-quote.ts      # Vercel Workflow: one retryable step that calls AI Gateway (OIDC)
 ├── config.ts              # Constants
 ├── config/
 │   └── quote-variety.ts       # Variety system (themes, tones, styles, lengths)
@@ -169,6 +181,9 @@ pnpm test
 
 # With coverage (text, lcov, json-summary)
 pnpm test:coverage
+
+# Workflow integration tests (@workflow/vitest, in-process Local World, AI SDK mocked)
+pnpm test:integration
 ```
 
 Tests use Vitest's `describe`/`it("should …")` convention and rely on Node-compatible modules via `node:`-prefixed
@@ -214,7 +229,7 @@ This project uses [Husky](https://typicode.github.io/husky/) to enforce code qua
 
 Semantic-release keeps project versions, changelog entries, and GitHub releases in sync with Conventional Commits.
 
-- `.github/workflows/ci.yml` runs `pnpm test:coverage` on pull requests and pushes to `main`
+- `.github/workflows/ci.yml` runs `pnpm test:coverage` and `pnpm test:integration` on pull requests and pushes to `main`
 - `.github/workflows/release.yml` runs after CI succeeds on `main` and executes `pnpm exec semantic-release`
 - Releases update `CHANGELOG.md`, tag the commit, and publish GitHub releases without publishing to npm
 - Run `pnpm release` locally to trigger the same flow (requires `GITHUB_TOKEN` with repo scope when run outside CI)

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { GENERATE_QUOTE_PROMPT } from "@/prompts/generate-quote";
 import { readMarkdown } from "@/utils/read-markdown";
 
 describe("readMarkdown", () => {
@@ -60,17 +61,10 @@ describe("readMarkdown", () => {
     expect(quoteTemplate).toContain("{{text}}");
   });
 
-  it("should work with production generate-quote.md", () => {
-    const projectRoot = join(import.meta.dirname, "../..");
-    const generateQuote = readFileSync(
-      join(projectRoot, "src/prompts/generate-quote.md"),
-      "utf-8",
-    );
-
-    expect(generateQuote).toBeTruthy();
-    expect(generateQuote).toContain("{{theme}}");
-    expect(generateQuote).toContain("{{tone}}");
-    expect(generateQuote).toContain("{{style}}");
-    expect(generateQuote).toContain("{{length}}");
+  it("should keep the template placeholders in the generate-quote prompt", () => {
+    expect(GENERATE_QUOTE_PROMPT).toContain("{{theme}}");
+    expect(GENERATE_QUOTE_PROMPT).toContain("{{tone}}");
+    expect(GENERATE_QUOTE_PROMPT).toContain("{{style}}");
+    expect(GENERATE_QUOTE_PROMPT).toContain("{{length}}");
   });
 });

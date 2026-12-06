@@ -5,20 +5,26 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "build": "nitro build",
+    "dev": "nitro dev",
     "format": "biome format --write .",
     "lint": "biome check .",
     "prepare": "husky",
     "release": "semantic-release",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run -c vitest.integration.config.ts"
   },
   "dependencies": {
     "ai": "5.0.188",
     "date-fns": "4.1.0",
     "dotenv": "17.4.2",
     "h3": "2.0.8",
+    "nitro": "3.0.261103-rc",
+    "rollup": "4.70.0",
     "slugify": "1.6.9",
-    "zod": "4.4.3"
+    "workflow": "5.9.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.15",
@@ -31,6 +37,7 @@
     "@semantic-release/github": "11.0.6",
     "@vercel/config": "0.15.2",
     "@vitest/coverage-v8": "5.1.2",
+    "@workflow/vitest": "5.0.18",
     "conventional-changelog-conventionalcommits": "9.3.1",
     "husky": "9.1.7",
     "lint-staged": "16.4.0",

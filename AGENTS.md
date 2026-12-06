@@ -11,7 +11,8 @@ two formats:
 - **Markdown**: Individual files organized by date in `quotes/yyyy/mm/dd-title-slug.md`
 
 GitHub Actions runs the daily job and commits with the built-in
-`GITHUB_TOKEN`; the AI call runs in an h3 app on Vercel (`src/server.ts`) so no AI API key is stored anywhere. It is not
+`GITHUB_TOKEN`; the AI call runs as a Vercel Workflow in an h3 app on Vercel (`src/server.ts`, built with Nitro) so no
+AI API key is stored anywhere. It is not
 published as a reusable action.
 
 
@@ -29,6 +30,16 @@ pnpm exec tsx src/generate-quote.ts
 pnpm install
 ```
 
+**Run the server locally (Nitro + Vercel Workflows):**
+
+```bash
+# h3 app on http://localhost:3000; POST /api/quote, then GET /api/quote/:runId
+pnpm dev
+
+# Production build (what Vercel runs)
+pnpm build
+```
+
 **Run tests:**
 
 ```bash
@@ -36,7 +47,14 @@ pnpm test
 
 # With coverage (text, lcov, json-summary)
 pnpm test:coverage
+
+# Workflow integration tests (@workflow/vitest, in-process Local World, AI SDK mocked)
+pnpm test:integration
 ```
+
+Unit tests (`vitest.config.ts`) exclude `*.integration.test.ts`; those run only under `vitest.integration.config.ts`,
+whose `workflow()` plugin compiles the directives and inlines `@workflow/vitest` so `vi.mock("ai")` reaches step code.
+Keep `@workflow/vitest` on the same major as `workflow`.
 
 Tests use Vitest's `describe`/`it("should …")` convention and rely on Node-compatible modules via `node:`-prefixed
 imports when dealing with the filesystem.
@@ -56,9 +74,15 @@ pnpm lint
 ### Modular Structure
 
 ```
-vercel.ts                  # Vercel project config (@vercel/config): h3 framework, VERCEL_EXPERIMENTAL_BACKENDS, ignoreCommand
+vercel.ts                  # Vercel project config (@vercel/config): nitro framework, `pnpm build`, ignoreCommand
+nitro.config.ts            # Nitro build: routes everything to src/server.ts, workflow/nitro module (default options)
 src/
-├── server.ts              # h3 app on Vercel: GET / service info, GET /api/quote generates a quote (AI Gateway via OIDC)
+├── server.ts              # h3 app on Vercel: GET / service info, POST /api/quote starts the workflow (returns runId),
+│                          #   (run pinned to region sin1); GET /api/quote/:runId returns the run status and, once completed, the quote
+├── workflows/
+│   └── generate-quote.ts      # generateQuoteWorkflow ("use workflow") → generateQuoteStep ("use step") → generateQuote
+├── prompts/
+│   └── generate-quote.ts      # GENERATE_QUOTE_PROMPT template string ({{theme}}, {{tone}}, {{style}}, {{length}})
 ├── config.ts              # Constants (file paths)
 ├── config/
 │   └── quote-variety.ts       # Quote variety configuration (themes, tones, styles, lengths)
@@ -67,7 +91,7 @@ src/
 │   ├── generator.ts           # AI quote generation with variety system (Claude Haiku 5.5 via AI Gateway, Nemotron fallback)
 │   ├── json-storage.ts        # JSON read/write/replace operations
 │   ├── markdown-storage.ts    # Markdown file creation/deletion (supports optional baseDir override)
-│   └── quote-client.ts        # fetchQuote: GitHub OIDC token → protected Vercel Function (CI only)
+│   └── quote-client.ts        # fetchQuote: GitHub OIDC token → start the workflow run → poll until completed (CI only)
 └── generate-quote.ts      # Main script: fetch quote from QUOTE_ENDPOINT (CI) or generate locally, then store
 tests/
 ├── config/
@@ -76,12 +100,15 @@ tests/
 │   ├── generator.test.ts      # Prompt filling, gateway() model + fallback (generateObject mocked)
 │   ├── json-storage.test.ts   # JSON storage tests
 │   ├── markdown-storage.test.ts # Markdown storage tests
-│   └── quote-client.test.ts   # fetchQuote OIDC + endpoint flow (fetch and env stubbed)
+│   └── quote-client.test.ts   # fetchQuote OIDC, start and poll flow (fetch and env stubbed)
+├── workflows/
+│   ├── generate-quote.test.ts # generateQuoteStep as a plain function: FatalError mapping
+│   └── generate-quote.integration.test.ts # Whole workflow via @workflow/vitest (vitest.integration.config.ts)
 └── utils/
     └── read-markdown.test.ts  # Template file loading
 .github/workflows/
-├── ci.yml                 # Tests with coverage + Codecov upload on PRs and pushes to main
-├── generate-quote.yml     # Daily quote generation workflow (calls the Vercel Function, then commits)
+├── ci.yml                 # Unit tests with coverage + Codecov upload, then workflow integration tests
+├── generate-quote.yml     # Daily quote generation workflow (runs the Vercel Workflow, then commits)
 └── release.yml           # Semantic release workflow
 ```
 
@@ -102,7 +129,9 @@ tests/
 4. **Store Markdown**: `services/markdown-storage.ts` creates `quotes/yyyy/mm/dd-title-slug.md` with formatted content
    (when replacing, deletes all markdown files matching the date pattern first, e.g., all `06-*.md` files)
 5. **Automate**: `.github/workflows/generate-quote.yml` runs daily with `id-token: write`. `generate-quote.ts` requests a
-   GitHub OIDC token and calls `QUOTE_ENDPOINT` (repo variable) with it in the `x-vercel-trusted-oidc-idp-token` header.
+   GitHub OIDC token, sends `POST` to `QUOTE_ENDPOINT` (repo variable) with it in the `x-vercel-trusted-oidc-idp-token`
+   header to start `generateQuoteWorkflow`, then polls `GET {QUOTE_ENDPOINT}/{runId}` every 2s (5-minute timeout) until
+   the run is `completed` (`failed`/`cancelled` throw).
    The Vercel project uses Deployment Protection (All Deployments) + Trusted Sources (GitHub Actions, this repo) to admit
    only that caller. The workflow then commits `quotes.json` and `quotes/`
 
@@ -119,8 +148,14 @@ the existing quote rather than skip or append.
 - Schema validation with Zod ensures quotes have both `title` and `text`
 - Auth: on Vercel the AI SDK uses the deployment's Vercel OIDC token automatically (no key). Locally, set
   `AI_GATEWAY_API_KEY` or run `vercel env pull .env` for a 12-hour `VERCEL_OIDC_TOKEN`
-- `generator.ts` uses relative imports for runtime values because `@vercel/backends` builds it into the h3 app, and reads
-  the prompt through a static `new URL(..., import.meta.url)` path so Vercel's file tracing ships `src/prompts/`
+- `generator.ts` uses relative imports for runtime values because Nitro and the workflow step bundle build it, and imports
+  the prompt from `src/prompts/generate-quote.ts` (a string, not a `.md` read from disk) so every bundle ships it
+- **Vercel Workflows** (`workflow` package, `workflow/nitro` module): `src/workflows/generate-quote.ts` wraps the AI call in
+  a `"use step"` function; the `"use workflow"` function only orchestrates. Retries use the defaults (Workflow step retries and
+  the AI SDK's own); `generateObject` has a 120s `abortSignal` timeout (the step's function has `maxDuration: "max"`). Non-retryable `APICallError`s (auth, bad request) become `FatalError`.
+  `zod` must stay on the version `@workflow/world-vercel` needs (it bundles into the step code and calls `z.compile`). Local runs with
+  `pnpm dev` store state in `.workflow-data/`; inspect them with `pnpm exec workflow web` or
+  `pnpm exec workflow inspect runs`
 
 **Quote Variety System** (`config/quote-variety.ts`):
 

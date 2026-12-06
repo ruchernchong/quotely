@@ -1,4 +1,5 @@
-# Generate Motivational Quote
+// A TS module, not a .md file read from disk, so Nitro and the workflow step bundle both ship it.
+export const GENERATE_QUOTE_PROMPT = `# Generate Motivational Quote
 
 Generate a unique and memorable motivational quote with a title.
 
@@ -16,4 +17,5 @@ Generate a unique and memorable motivational quote with a title.
 - Do NOT use quotation marks in the quote text
 - Avoid clichés and generic motivational phrases
 - Be specific and memorable
-- Return the title in the `title` field and the quote in the `text` field
+- Return the title in the \`title\` field and the quote in the \`text\` field
+`;
