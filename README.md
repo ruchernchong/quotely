@@ -220,6 +220,8 @@ This project uses [Husky](https://typicode.github.io/husky/) to enforce code qua
 - **First run of the day**: Creates new quote and commits
 - **Subsequent runs**: Replaces existing quote and commits
 - Each run creates a commit with message `chore: update quote [skip ci]`
+- **Backfill**: run the workflow manually with the `dates` input (e.g. `2026-10-28 2026-10-29`) to generate quotes for
+  those dates instead of today, all in one commit
 
 **Additional workflows:**
 

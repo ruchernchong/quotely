@@ -22,7 +22,14 @@ published as a reusable action.
 
 ```bash
 pnpm exec tsx src/generate-quote.ts
+
+# Backfill specific dates instead of today (space or comma separated yyyy-MM-dd)
+QUOTE_DATES="2026-10-28 2026-10-29" pnpm exec tsx src/generate-quote.ts
 ```
+
+Backfilled quotes are inserted before the first later date in `quotes.json` and get a `yyyy-MM-ddT00:00:00.000Z`
+timestamp, because the markdown path is derived from the timestamp. In CI, dispatch the Generate Quote workflow with
+the `dates` input.
 
 **Install dependencies:**
 
