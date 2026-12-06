@@ -11,7 +11,7 @@ two formats:
 - **Markdown**: Individual files organized by date in `quotes/yyyy/mm/dd-title-slug.md`
 
 GitHub Actions runs the daily job and commits with the built-in
-`GITHUB_TOKEN`; the AI call runs in a Vercel Function (`api/quote.ts`) so no AI API key is stored anywhere. It is not
+`GITHUB_TOKEN`; the AI call runs in an h3 app on Vercel (`src/server.ts`) so no AI API key is stored anywhere. It is not
 published as a reusable action.
 
 
@@ -56,10 +56,9 @@ pnpm lint
 ### Modular Structure
 
 ```
-api/
-└── quote.ts               # Vercel Function: generates a quote (AI Gateway via Vercel OIDC)
-vercel.ts                  # Vercel project config (@vercel/config): function includeFiles, ignoreCommand
+vercel.ts                  # Vercel project config (@vercel/config): h3 framework, VERCEL_EXPERIMENTAL_BACKENDS, ignoreCommand
 src/
+├── server.ts              # h3 app on Vercel: GET /api/quote generates a quote (AI Gateway via Vercel OIDC)
 ├── config.ts              # Constants (file paths)
 ├── config/
 │   └── quote-variety.ts       # Quote variety configuration (themes, tones, styles, lengths)
@@ -118,7 +117,8 @@ the existing quote rather than skip or append.
 - Schema validation with Zod ensures quotes have both `title` and `text`
 - Auth: on Vercel the AI SDK uses the deployment's Vercel OIDC token automatically (no key). Locally, set
   `AI_GATEWAY_API_KEY` or run `vercel env pull .env` for a 12-hour `VERCEL_OIDC_TOKEN`
-- `generator.ts` uses relative imports for runtime values because it is bundled into the Vercel Function
+- `generator.ts` uses relative imports for runtime values because `@vercel/backends` builds it into the h3 app, and reads
+  the prompt through a static `new URL(..., import.meta.url)` path so Vercel's file tracing ships `src/prompts/`
 
 **Quote Variety System** (`config/quote-variety.ts`):
 
@@ -199,7 +199,7 @@ AI_GATEWAY_API_KEY=your_key_here
 
 - **Vercel project** (this repo): Deployment Protection set to **All Deployments**; Trusted Sources → External Services
   → GitHub Actions for this repository, Production.
-- **GitHub repo variable**: `QUOTE_ENDPOINT` = production URL of `api/quote` (not a secret).
+- **GitHub repo variable**: `QUOTE_ENDPOINT` = production URL of `/api/quote` (not a secret).
 - **Workflow runtime**: `pnpm/setup` (pnpm + Node.js from `devEngines`), then `pnpm exec tsx src/generate-quote.ts`.
 - Daily quote commits only touch `quotes.json`/`quotes/`, so `vercel.ts`'s `ignoreCommand` skips those deployments.
 
