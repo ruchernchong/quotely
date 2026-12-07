@@ -1,8 +1,10 @@
 name: Generate Quote
 
+# Dispatched daily at 00:00 UTC by the `quote.dispatch` Vercel Schedule (src/tasks/dispatch-quote.ts).
 on:
-  schedule:
-    - cron: "0 0 * * *"
+  # GitHub's cron started runs hours late. Uncomment only to fall back if the Vercel Schedule fails.
+  # schedule:
+  #   - cron: "0 0 * * *"
   workflow_dispatch:
     inputs:
       dates:

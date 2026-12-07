@@ -185,6 +185,9 @@ importers:
 
   .:
     dependencies:
+      '@vercel/connect':
+        specifier: 2.9.8
+        version: 2.9.8(ai@5.0.188(zod@4.6.7))
       ai:
         specifier: 5.0.188
         version: 5.0.188(zod@4.6.7)
@@ -1324,6 +1327,32 @@ packages:
     resolution: {integrity: sha512-TPLh988esg5Vyxm+jJgohefHonIqCG9uBdX0eshRBEjVN3CI0hFIfSibXMRrT+h8lee0wGpKnH7TUdyQuyXg6A==}
     hasBin: true
 
+  '@vercel/connect@2.9.8':
+    resolution: {integrity: sha512-4JV49+NGxY+lO/FLWpZF5M2sWaShxFUblnR//rr5uRdbH/DNh/mDAaiMGErKkyFbkZS0Omi12/Y8XIRy1sHw0Q==}
+    peerDependencies:
+      '@ai-sdk/mcp': ^1 || ^2
+      '@auth/core': '>=0.41.3'
+      '@chat-adapter/slack': ^4.0.0
+      '@modelcontextprotocol/sdk': ^1.29.0
+      ai: ^6 || ^7.0.0-beta.0
+      better-auth: '>=1.5.0'
+      eve: '>=0.39.1 || >=1.0.0-0'
+    peerDependenciesMeta:
+      '@ai-sdk/mcp':
+        optional: true
+      '@auth/core':
+        optional: true
+      '@chat-adapter/slack':
+        optional: true
+      '@modelcontextprotocol/sdk':
+        optional: true
+      ai:
+        optional: true
+      better-auth:
+        optional: true
+      eve:
+        optional: true
+
   '@vercel/functions@3.12.1':
     resolution: {integrity: sha512-SuKIj/2jfPFoIOBQVv0EWyVa8gZH2hkzypncDwT7hK9p7LoazDmMSVPtN2Kd5TUPBIT7L7Bz3KwfN0+B2ISJMg==}
     engines: {node: '>= 20'}
@@ -1335,6 +1364,10 @@ packages:
         optional: true
       ws:
         optional: true
+
+  '@vercel/oidc-verify@0.1.0':
+    resolution: {integrity: sha512-RoydSj8cfVMFiTFt/jI2b/9AONORfCkCFZsEvb4zT5D2IN1mWr1m6RFW+utgpnv7LfR8Y/c+Rf0Y/PDBuvqV+A==}
+    engines: {node: '>= 20'}
 
   '@vercel/oidc@3.1.0':
     resolution: {integrity: sha512-Fw28YZpRnA3cAHHDlkt7xQHiJ0fcL+NRcIqsocZQUSmbzeIKRpwttJjik5ZGanXP+vlA4SbTg+AbA3bP363l+w==}
@@ -4428,11 +4461,22 @@ snapshots:
       pretty-cache-header: 1.0.0
       zod: 4.6.7
 
+  '@vercel/connect@2.9.8(ai@5.0.188(zod@4.6.7))':
+    dependencies:
+      '@vercel/oidc': 5.0.1
+      '@vercel/oidc-verify': 0.1.0
+    optionalDependencies:
+      ai: 5.0.188(zod@4.6.7)
+
   '@vercel/functions@3.12.1(ws@8.23.1)':
     dependencies:
       '@vercel/oidc': 5.0.1
     optionalDependencies:
       ws: 8.23.1
+
+  '@vercel/oidc-verify@0.1.0':
+    dependencies:
+      jose: 5.10.0
 
   '@vercel/oidc@3.1.0': {}
 

@@ -23,14 +23,15 @@ inspirational quotes with AI-generated titles.
 - 📅 Automatic organization by date (`quotes/yyyy/mm/`)
 - 🔄 Smart duplicate handling - replaces quotes for same day
 - 🔐 **Keyless** - No AI API key: GitHub Actions OIDC → Vercel Trusted Sources → AI Gateway via Vercel OIDC
-- ⚙️ Automated daily commits via GitHub Actions
+- ⚙️ Automated daily commits via GitHub Actions, triggered on time by a Vercel Schedule (GitHub token from Vercel Connect)
 - 🎯 Modular, maintainable architecture
 
 ## 🚀 Quick Start
 
 ### Daily automation (keyless)
 
-The daily workflow runs in GitHub Actions and commits the quote. The AI call runs as a durable
+A [Vercel Schedule](https://vercel.com/docs/schedules) dispatches the daily GitHub Actions workflow at 00:00 UTC
+(GitHub's own `schedule:` trigger often starts hours late). The workflow commits the quote. The AI call runs as a durable
 [Vercel Workflow](https://vercel.com/docs/workflows) in an h3 app on Vercel (`src/server.ts`, built with Nitro), which
 reaches AI Gateway with its own Vercel OIDC token. No API keys are stored anywhere.
 
@@ -44,6 +45,23 @@ One-time setup:
    and allow **Production**.
 4. **GitHub repo → Settings → Secrets and variables → Actions → Variables**: add `QUOTE_ENDPOINT` set to the
    production URL of the function, e.g. `https://<project>.vercel.app/api/quote`.
+5. **Vercel Connect GitHub connector** (lets the schedule dispatch the workflow without a stored token). From a
+   directory linked to the project (`vercel link`):
+
+   ```bash
+   vercel connect create github --name quotely-dispatch
+   vercel connect attach github/quotely-dispatch -e production
+   ```
+
+   `create` opens the browser to make a GitHub App (its name must be unique on GitHub, e.g. `Quotely Dispatch`), then
+   install it on this repository only, with **Actions: Read and write**. If you
+   use another name, update `GITHUB_CONNECTOR` in `src/config.ts`. Check it with
+   `vercel connect token github/quotely-dispatch --subject app`.
+
+Nitro emits the schedule (`quote.dispatch`, `0 0 * * *`) with the deployment. It targets a private function that only
+Vercel Schedules can invoke. It requests a short-lived GitHub App installation token from Vercel Connect (authenticated
+by the deployment's Vercel OIDC token) and calls the `workflow_dispatch` API for `generate-quote.yml` on `main`. Run it
+on demand with `vercel schedules invoke quote.dispatch`.
 
 The workflow (`.github/workflows/generate-quote.yml`) requests a GitHub OIDC token (`id-token: write`), sends
 `POST /api/quote` with it in the `x-vercel-trusted-oidc-idp-token` header to start a workflow run, polls
@@ -85,36 +103,46 @@ pnpm exec tsx src/generate-quote.ts
     - **Existing quote**: Replaces entry in `quotes.json` and updates markdown file (deletes all files matching date
       pattern first)
     - Files stored at `quotes/yyyy/mm/dd-title-slug.md`
-4. **Automate**: GitHub Actions runs daily, starts the quote workflow on Vercel, polls it for the quote, and commits it
+4. **Automate**: a Vercel Schedule dispatches GitHub Actions daily at 00:00 UTC; the workflow starts the quote workflow on Vercel, polls it for the quote, and commits it
 
 ## 🧭 Architecture
 
-GitHub Actions makes the daily commit; a durable Vercel Workflow on a protected deployment makes the AI call. No API keys are stored anywhere.
+A Vercel Schedule dispatches the daily GitHub Actions run; GitHub Actions makes the daily commit; a durable Vercel Workflow on a protected deployment makes the AI call. No API keys are stored anywhere.
 
 ```mermaid
 flowchart LR
   subgraph GitHub
-    WF["Generate Quote workflow<br/>daily cron, id-token: write"]
+    WF["Generate Quote workflow<br/>workflow_dispatch, id-token: write"]
     REPO[("This repo<br/>quotes.json, quotes/")]
   end
   subgraph Vercel
+    SC["Vercel Schedule<br/>0 0 * * * UTC"]
+    TK["Private function<br/>quote:dispatch task"]
+    VC["Vercel Connect<br/>GitHub App token"]
     TS["Deployment Protection<br/>Trusted Sources: this repo only"]
     FN["h3 app<br/>POST /api/quote<br/>GET /api/quote/:runId"]
     WK["Vercel Workflow<br/>generateQuoteStep"]
     GW["AI Gateway<br/>auth: Vercel OIDC"]
   end
+  SC --> TK -- "Vercel OIDC" --> VC
+  TK -- "workflow_dispatch" --> WF
   WF -- "GitHub OIDC token" --> TS --> FN --> WK --> GW --> M["Claude Haiku 5.5<br/>fallback: Nemotron"]
   WF -- "commit via GITHUB_TOKEN" --> REPO
 ```
 
 ```mermaid
 sequenceDiagram
+  participant S as Vercel Schedule
+  participant C as Vercel Connect
   participant W as Workflow
   participant G as GitHub OIDC
   participant F as h3 app (Vercel)
   participant K as Vercel Workflow
   participant A as AI Gateway
   participant R as Repo
+  S->>C: getToken (Vercel OIDC)
+  C-->>S: GitHub App installation token
+  S->>W: POST workflow_dispatch (ref: main)
   W->>G: Request ID token
   G-->>W: ID token
   W->>F: POST /api/quote with x-vercel-trusted-oidc-idp-token
@@ -135,9 +163,11 @@ sequenceDiagram
 
 ```
 vercel.ts                  # Vercel project configuration (@vercel/config)
-nitro.config.ts            # Nitro build with the workflow/nitro module
+nitro.config.ts            # Nitro build: workflow/nitro module, daily Vercel Schedule for the dispatch task
 src/
 ├── server.ts              # h3 app on Vercel: POST /api/quote starts the workflow, GET /api/quote/:runId polls it
+├── tasks/
+│   └── dispatch-quote.ts      # Scheduled task: Vercel Connect GitHub token → workflow_dispatch
 ├── workflows/
 │   └── generate-quote.ts      # Vercel Workflow: one retryable step that calls AI Gateway (OIDC)
 ├── config.ts              # Constants
@@ -217,6 +247,7 @@ This project uses [Husky](https://typicode.github.io/husky/) to enforce code qua
 
 ### Workflow Behavior
 
+- **Trigger**: dispatched daily at 00:00 UTC by the `quote.dispatch` Vercel Schedule
 - **First run of the day**: Creates new quote and commits
 - **Subsequent runs**: Replaces existing quote and commits
 - Each run creates a commit with message `chore: update quote [skip ci]`
@@ -248,6 +279,8 @@ Semantic-release keeps project versions, changelog entries, and GitHub releases 
 
 - [Vercel AI SDK](https://ai-sdk.dev) - AI integration framework
 - [Vercel AI Gateway](https://vercel.com/docs/ai-gateway) - Unified model access (Claude Haiku 5.5 by default)
+- [Vercel Schedules](https://vercel.com/docs/schedules) + [Vercel Connect](https://vercel.com/docs/connect) - Daily
+  trigger with a short-lived GitHub App token
 - [Zod](https://zod.dev) - Schema validation
 
 
