@@ -49,14 +49,14 @@ One-time setup:
    directory linked to the project (`vercel link`):
 
    ```bash
-   vercel connect create github --name quotely
-   vercel connect attach github/quotely -e production
+   vercel connect create github --name quotely-dispatch
+   vercel connect attach github/quotely-dispatch -e production
    ```
 
    `create` opens the browser to make a GitHub App (its name must be unique on GitHub, e.g. `Quotely Dispatch`), then
    install it on this repository only, with **Actions: Read and write**. If you
    use another name, update `GITHUB_CONNECTOR` in `src/config.ts`. Check it with
-   `vercel connect token github/quotely --subject app`.
+   `vercel connect token github/quotely-dispatch --subject app`.
 
 Nitro emits the schedule (`quote.dispatch`, `0 0 * * *`) with the deployment. It targets a private function that only
 Vercel Schedules can invoke. It requests a short-lived GitHub App installation token from Vercel Connect (authenticated

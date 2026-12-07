@@ -262,9 +262,9 @@ AI_GATEWAY_API_KEY=your_key_here
 - **Vercel project** (this repo): Deployment Protection set to **All Deployments**; Trusted Sources → External Services
   → GitHub Actions for this repository, Production.
 - **GitHub repo variable**: `QUOTE_ENDPOINT` = production URL of `/api/quote` (not a secret).
-- **Vercel Connect**: GitHub connector `github/quotely` (`vercel connect create github --name quotely`; GitHub App
+- **Vercel Connect**: GitHub connector `github/quotely-dispatch` (`vercel connect create github --name quotely-dispatch`; GitHub App
   `quotely-dispatch` owned by ruchernchong, on this repo only with Actions: Read and write), attached to the project for Production
-  (`vercel connect attach github/quotely -e production`). No GitHub token is stored; `GITHUB_CONNECTOR` in
+  (`vercel connect attach github/quotely-dispatch -e production`). No GitHub token is stored; `GITHUB_CONNECTOR` in
   `src/config.ts` must match the connector UID.
 - **Workflow runtime**: `pnpm/setup` (pnpm + Node.js from `devEngines`), then `pnpm exec tsx src/generate-quote.ts`.
 - Daily quote commits only touch `quotes.json`/`quotes/`, so `vercel.ts`'s `ignoreCommand` skips those deployments.

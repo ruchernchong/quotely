@@ -30,7 +30,7 @@ describe("dispatch-quote task", () => {
 
     await dispatchQuoteWorkflow();
 
-    expect(getToken).toHaveBeenCalledWith("github/quotely", {
+    expect(getToken).toHaveBeenCalledWith("github/quotely-dispatch", {
       subject: { type: "app" },
     });
   });
