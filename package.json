@@ -16,6 +16,7 @@
     "test:integration": "vitest run -c vitest.integration.config.ts"
   },
   "dependencies": {
+    "@vercel/connect": "2.9.8",
     "ai": "5.0.188",
     "date-fns": "4.1.0",
     "dotenv": "17.4.2",

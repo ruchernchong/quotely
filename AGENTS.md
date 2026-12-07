@@ -10,7 +10,7 @@ two formats:
 - **JSON**: All quotes in `quotes.json` with metadata (title, text, date, timestamp)
 - **Markdown**: Individual files organized by date in `quotes/yyyy/mm/dd-title-slug.md`
 
-GitHub Actions runs the daily job and commits with the built-in
+A Vercel Schedule dispatches the daily GitHub Actions job (GitHub token from Vercel Connect), which commits with the built-in
 `GITHUB_TOKEN`; the AI call runs as a Vercel Workflow in an h3 app on Vercel (`src/server.ts`, built with Nitro) so no
 AI API key is stored anywhere. It is not
 published as a reusable action.
@@ -82,15 +82,18 @@ pnpm lint
 
 ```
 vercel.ts                  # Vercel project config (@vercel/config): nitro framework, `pnpm build`, ignoreCommand
-nitro.config.ts            # Nitro build: routes everything to src/server.ts, workflow/nitro module (default options)
+nitro.config.ts            # Nitro build: routes everything to src/server.ts, workflow/nitro module (default options),
+                           #   quote:dispatch task on a private Vercel Schedule (0 0 * * * UTC)
 src/
 ├── server.ts              # h3 app on Vercel: GET / service info, POST /api/quote starts the workflow (returns runId),
 │                          #   (run pinned to region sin1); GET /api/quote/:runId returns the run status and, once completed, the quote
+├── tasks/
+│   └── dispatch-quote.ts      # quote:dispatch Nitro task: Vercel Connect GitHub App token → workflow_dispatch on main
 ├── workflows/
 │   └── generate-quote.ts      # generateQuoteWorkflow ("use workflow") → generateQuoteStep ("use step") → generateQuote
 ├── prompts/
 │   └── generate-quote.ts      # GENERATE_QUOTE_PROMPT template string ({{theme}}, {{tone}}, {{style}}, {{length}})
-├── config.ts              # Constants (file paths)
+├── config.ts              # Constants (file paths, GitHub connector/repo/workflow for the dispatch)
 ├── config/
 │   └── quote-variety.ts       # Quote variety configuration (themes, tones, styles, lengths)
 ├── types/quote.ts         # TypeScript interfaces
@@ -108,6 +111,8 @@ tests/
 │   ├── json-storage.test.ts   # JSON storage tests
 │   ├── markdown-storage.test.ts # Markdown storage tests
 │   └── quote-client.test.ts   # fetchQuote OIDC, start and poll flow (fetch and env stubbed)
+├── tasks/
+│   └── dispatch-quote.test.ts # Connect token + workflow_dispatch call (@vercel/connect, nitro/task and fetch mocked)
 ├── workflows/
 │   ├── generate-quote.test.ts # generateQuoteStep as a plain function: FatalError mapping
 │   └── generate-quote.integration.test.ts # Whole workflow via @workflow/vitest (vitest.integration.config.ts)
@@ -115,7 +120,7 @@ tests/
     └── read-markdown.test.ts  # Template file loading
 .github/workflows/
 ├── ci.yml                 # Unit tests with coverage + Codecov upload, then workflow integration tests
-├── generate-quote.yml     # Daily quote generation workflow (runs the Vercel Workflow, then commits)
+├── generate-quote.yml     # Quote generation workflow, dispatched daily by the Vercel Schedule (runs the Vercel Workflow, then commits)
 └── release.yml           # Semantic release workflow
 ```
 
@@ -135,12 +140,25 @@ tests/
 3. **Store/Replace JSON**: Either appends new quote or replaces existing quote in `quotes.json` array
 4. **Store Markdown**: `services/markdown-storage.ts` creates `quotes/yyyy/mm/dd-title-slug.md` with formatted content
    (when replacing, deletes all markdown files matching the date pattern first, e.g., all `06-*.md` files)
-5. **Automate**: `.github/workflows/generate-quote.yml` runs daily with `id-token: write`. `generate-quote.ts` requests a
+5. **Automate**: the `quote.dispatch` Vercel Schedule runs the `quote:dispatch` Nitro task at 00:00 UTC, which dispatches
+   `.github/workflows/generate-quote.yml` on `main` (see Daily Trigger below). The workflow runs with `id-token: write`. `generate-quote.ts` requests a
    GitHub OIDC token, sends `POST` to `QUOTE_ENDPOINT` (repo variable) with it in the `x-vercel-trusted-oidc-idp-token`
    header to start `generateQuoteWorkflow`, then polls `GET {QUOTE_ENDPOINT}/{runId}` every 2s (5-minute timeout) until
    the run is `completed` (`failed`/`cancelled` throw).
    The Vercel project uses Deployment Protection (All Deployments) + Trusted Sources (GitHub Actions, this repo) to admit
    only that caller. The workflow then commits `quotes.json` and `quotes/`
+
+**Daily Trigger** (`nitro.config.ts`, `src/tasks/dispatch-quote.ts`): GitHub's `schedule:` trigger started runs hours
+late, so a Vercel Schedule triggers the run instead; `generate-quote.yml`'s `schedule:` trigger is commented out, so it runs only on
+`workflow_dispatch` (uncomment it only as a fallback: a late run would replace the day's quote or cancel the dispatched run). `experimental.tasks` + `scheduledTasks` + `vercel.schedules: "private"`
+make Nitro's `vercel` preset emit a Build Output API schedule named `quote.dispatch` targeting a private `_vercel/tasks`
+function with the `schedule/v1beta` trigger; it has no route, and the public catch-all function answers 404 on
+`/_vercel/tasks`. `scheduler.runner: false` keeps the in-process cron runner off. Nitro does not resolve config task handler
+paths, so `nitro.config.ts` passes an absolute path. The task calls `getToken(GITHUB_CONNECTOR, { subject: { type: "app" } })`
+from `@vercel/connect` (authenticated by the deployment's Vercel OIDC token) for a short-lived GitHub App installation token,
+then `POST /repos/ruchernchong/quotely/actions/workflows/generate-quote.yml/dispatches` with `{ ref: "main" }`. Schedule
+function targets are not retried; a failure shows as a 500 in `vercel schedules executions list quote.dispatch`. Keep the
+task name stable: renaming it renames the schedule and resets its history.
 
 **Duplicate Handling**: The script automatically replaces quotes for the current date instead of creating duplicates. This
 maintains data integrity while ensuring consistent behavior. Running the script multiple times on the same day will replace
@@ -244,6 +262,10 @@ AI_GATEWAY_API_KEY=your_key_here
 - **Vercel project** (this repo): Deployment Protection set to **All Deployments**; Trusted Sources → External Services
   → GitHub Actions for this repository, Production.
 - **GitHub repo variable**: `QUOTE_ENDPOINT` = production URL of `/api/quote` (not a secret).
+- **Vercel Connect**: GitHub connector `github/quotely` (`vercel connect create github --name quotely`; GitHub App
+  `quotely-dispatch` owned by ruchernchong, on this repo only with Actions: Read and write), attached to the project for Production
+  (`vercel connect attach github/quotely -e production`). No GitHub token is stored; `GITHUB_CONNECTOR` in
+  `src/config.ts` must match the connector UID.
 - **Workflow runtime**: `pnpm/setup` (pnpm + Node.js from `devEngines`), then `pnpm exec tsx src/generate-quote.ts`.
 - Daily quote commits only touch `quotes.json`/`quotes/`, so `vercel.ts`'s `ignoreCommand` skips those deployments.
 
