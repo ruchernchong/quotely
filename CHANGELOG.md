@@ -1,3 +1,10 @@
+## [2.3.0](https://github.com/ruchernchong/quotely/compare/v2.2.0...v2.3.0) (2026-12-07)
+
+### Features
+
+* dispatch daily quote from a Vercel Schedule ([e5721b9](https://github.com/ruchernchong/quotely/commit/e5721b948e843cc0e30bd165ebd25ee6ed60b168))
+* use the quotely-dispatch Connect connector ([b865619](https://github.com/ruchernchong/quotely/commit/b865619d2237b87d0ff327c644b8132681d79092))
+
 ## [2.2.0](https://github.com/ruchernchong/quotely/compare/v2.1.0...v2.2.0) (2026-12-06)
 
 ### Features
