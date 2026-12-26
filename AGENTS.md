@@ -55,7 +55,7 @@ pnpm test
 # With coverage (text, lcov, json-summary)
 pnpm test:coverage
 
-# Workflow integration tests (@workflow/vitest, in-process Local World, AI SDK mocked)
+# Workflow integration tests (@workflow/vitest, in-process Local World, mock AI SDK model)
 pnpm test:integration
 ```
 
