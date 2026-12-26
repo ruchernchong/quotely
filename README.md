@@ -149,7 +149,7 @@ sequenceDiagram
   Note over F: Trusted Sources check
   F->>K: start(generateQuoteWorkflow)
   F-->>W: runId
-  K->>A: generateObject in a step (Vercel OIDC)
+  K->>A: generateText in a step (Vercel OIDC)
   A-->>K: Title and text
   loop until completed
     W->>F: GET /api/quote/:runId

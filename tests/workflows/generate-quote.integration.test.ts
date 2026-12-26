@@ -1,24 +1,24 @@
-import { APICallError, generateObject } from "ai";
+import { APICallError, generateText } from "ai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { start } from "workflow/api";
 import { generateQuoteWorkflow } from "@/workflows/generate-quote";
 
 vi.mock("ai", async (importOriginal) => ({
   ...(await importOriginal<typeof import("ai")>()),
-  generateObject: vi.fn(),
+  generateText: vi.fn(),
 }));
 
-const generateObjectMock = vi.mocked(generateObject);
+const generateTextMock = vi.mocked(generateText);
 
 describe("generateQuoteWorkflow", () => {
   beforeEach(() => {
-    generateObjectMock.mockReset();
+    generateTextMock.mockReset();
   });
 
   it("should complete with the generated quote", async () => {
-    generateObjectMock.mockResolvedValue({
-      object: { title: "Small Steps", text: "Keep going." },
-    } as Awaited<ReturnType<typeof generateObject>>);
+    generateTextMock.mockResolvedValue({
+      output: { title: "Small Steps", text: "Keep going." },
+    } as Awaited<ReturnType<typeof generateText>>);
 
     const run = await start(generateQuoteWorkflow);
 
@@ -30,11 +30,11 @@ describe("generateQuoteWorkflow", () => {
   });
 
   it("should retry the step after a retryable error", async () => {
-    generateObjectMock
+    generateTextMock
       .mockRejectedValueOnce(new Error("socket hang up"))
       .mockResolvedValue({
-        object: { title: "Second Try", text: "Again." },
-      } as Awaited<ReturnType<typeof generateObject>>);
+        output: { title: "Second Try", text: "Again." },
+      } as Awaited<ReturnType<typeof generateText>>);
 
     const run = await start(generateQuoteWorkflow);
 
@@ -42,11 +42,11 @@ describe("generateQuoteWorkflow", () => {
       title: "Second Try",
       text: "Again.",
     });
-    expect(generateObjectMock).toHaveBeenCalledTimes(2);
+    expect(generateTextMock).toHaveBeenCalledTimes(2);
   });
 
   it("should fail without retrying on a non-retryable API error", async () => {
-    generateObjectMock.mockRejectedValue(
+    generateTextMock.mockRejectedValue(
       new APICallError({
         message: "Unauthorized",
         url: "https://ai-gateway.vercel.sh/v1",
@@ -59,6 +59,6 @@ describe("generateQuoteWorkflow", () => {
 
     await expect(run.returnValue).rejects.toThrow();
     expect(await run.status).toBe("failed");
-    expect(generateObjectMock).toHaveBeenCalledTimes(1);
+    expect(generateTextMock).toHaveBeenCalledTimes(1);
   });
 });
