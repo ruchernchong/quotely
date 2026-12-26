@@ -55,7 +55,7 @@ pnpm test
 # With coverage (text, lcov, json-summary)
 pnpm test:coverage
 
-# Workflow integration tests (@workflow/vitest, in-process Local World, AI SDK mocked)
+# Workflow integration tests (@workflow/vitest, in-process Local World, mock AI SDK model)
 pnpm test:integration
 ```
 
@@ -107,7 +107,7 @@ tests/
 ├── config/
 │   └── quote-variety.test.ts  # Variety lists, 7,200 combinations, random picks
 ├── services/              # Service-layer tests
-│   ├── generator.test.ts      # Prompt filling, gateway() model + fallback (generateObject mocked)
+│   ├── generator.test.ts      # Prompt filling, gateway() model + fallback (generateText mocked)
 │   ├── json-storage.test.ts   # JSON storage tests
 │   ├── markdown-storage.test.ts # Markdown storage tests
 │   └── quote-client.test.ts   # fetchQuote OIDC, start and poll flow (fetch and env stubbed)
@@ -129,7 +129,7 @@ tests/
 
 ### Data Flow
 
-1. **Generate**: `services/generator.ts` uses Vercel AI SDK with `generateObject()` to create structured quotes (title +
+1. **Generate**: `services/generator.ts` uses Vercel AI SDK with `generateText()` and `Output.object()` to create structured quotes (title +
    text) via Claude Haiku 5.5 (Vercel AI Gateway, falling back to free-tier Nemotron) with dynamic variety system
     - Randomly selects from 20 themes (career, creativity, courage, purpose, etc.)
     - Randomly selects from 12 tones (poetic, raw, humorous, philosophical, etc.)
@@ -177,7 +177,7 @@ the existing quote rather than skip or append.
   the prompt from `src/prompts/generate-quote.ts` (a string, not a `.md` read from disk) so every bundle ships it
 - **Vercel Workflows** (`workflow` package, `workflow/nitro` module): `src/workflows/generate-quote.ts` wraps the AI call in
   a `"use step"` function; the `"use workflow"` function only orchestrates. Retries use the defaults (Workflow step retries and
-  the AI SDK's own); `generateObject` has a 120s `abortSignal` timeout (the step's function has `maxDuration: "max"`). Non-retryable `APICallError`s (auth, bad request) become `FatalError`.
+  the AI SDK's own); `generateText` has a 120s `abortSignal` timeout (the step's function has `maxDuration: "max"`). Non-retryable `APICallError`s (auth, bad request) become `FatalError`.
   `zod` must stay on the version `@workflow/world-vercel` needs (it bundles into the step code and calls `z.compile`). Local runs with
   `pnpm dev` store state in `.workflow-data/`; inspect them with `pnpm exec workflow web` or
   `pnpm exec workflow inspect runs`

@@ -149,7 +149,7 @@ sequenceDiagram
   Note over F: Trusted Sources check
   F->>K: start(generateQuoteWorkflow)
   F-->>W: runId
-  K->>A: generateObject in a step (Vercel OIDC)
+  K->>A: generateText in a step (Vercel OIDC)
   A-->>K: Title and text
   loop until completed
     W->>F: GET /api/quote/:runId
@@ -212,7 +212,7 @@ pnpm test
 # With coverage (text, lcov, json-summary)
 pnpm test:coverage
 
-# Workflow integration tests (@workflow/vitest, in-process Local World, AI SDK mocked)
+# Workflow integration tests (@workflow/vitest, in-process Local World, mock AI SDK model)
 pnpm test:integration
 ```
 

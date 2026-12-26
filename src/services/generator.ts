@@ -1,5 +1,5 @@
-import { gateway, generateObject } from "ai";
-import { z } from "zod";
+import { gateway, generateText, Output } from "ai";
+import * as z from "zod";
 import type { GeneratedQuote } from "@/types/quote";
 import { generateVariety } from "../config/quote-variety";
 import { GENERATE_QUOTE_PROMPT } from "../prompts/generate-quote";
@@ -12,7 +12,7 @@ export const generateQuote = async (): Promise<GeneratedQuote> => {
     .replace("{{style}}", variety.style)
     .replace("{{length}}", variety.length.range);
 
-  const { object } = await generateObject({
+  const { output } = await generateText({
     model: gateway("anthropic/claude-haiku-5.5"),
     // The step's function has maxDuration "max"; bound a hung call instead of paying for it.
     abortSignal: AbortSignal.timeout(120_000),
@@ -20,20 +20,22 @@ export const generateQuote = async (): Promise<GeneratedQuote> => {
     providerOptions: {
       gateway: { models: ["nvidia/nemotron-3.5-lightning-free"] },
     },
-    schema: z.object({
-      title: z
-        .string()
-        .describe(
-          "A unique, creative title for the quote (3-6 words, avoid generic phrases)",
-        ),
-      text: z
-        .string()
-        .describe(
-          "An inspiring quote matching the specified style, tone, and length",
-        ),
+    output: Output.object({
+      schema: z.object({
+        title: z
+          .string()
+          .describe(
+            "A unique, creative title for the quote (3-6 words, avoid generic phrases)",
+          ),
+        text: z
+          .string()
+          .describe(
+            "An inspiring quote matching the specified style, tone, and length",
+          ),
+      }),
     }),
     prompt,
   });
 
-  return object;
+  return output;
 };
